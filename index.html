@@ -1025,10 +1025,20 @@ document.querySelectorAll('.game-art-sm').forEach(c => {
       <div class="checkout-info-item"><span class="ci-icon">&#128274;</span> HWID locked license</div>
       <div class="checkout-info-item"><span class="ci-icon">&#8635;</span> 1 free HWID reset included</div>
     </div>
-    <a class="checkout-buy-btn" id="checkoutBuyBtn" href="#" target="_blank" rel="noopener">
-      Purchase Now <span>&rarr;</span>
-    </a>
-    <p class="checkout-powered">Powered by Sellix &middot; Secure checkout</p>
+    <div class="checkout-pay-methods">
+      <p class="checkout-pay-label">Choose payment method</p>
+      <div class="checkout-pay-btns">
+        <button class="checkout-pay-btn crypto-btn" onclick="buyNow('crypto')">
+          <span class="pay-icon">&#8383;</span> Pay with Crypto
+          <span class="pay-fee">0.5% fee</span>
+        </button>
+        <button class="checkout-pay-btn card-btn" onclick="buyNow('card')">
+          <span class="pay-icon">&#128179;</span> Card / PayPal
+          <span class="pay-fee">2.9% + $0.30</span>
+        </button>
+      </div>
+    </div>
+    <p class="checkout-powered">Secure checkout &middot; HWID locked &middot; Instant delivery</p>
   </div>
 </div>
 
@@ -1055,8 +1065,16 @@ document.querySelectorAll('.game-art-sm').forEach(c => {
 .checkout-info{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;padding:14px;background:var(--bg-raised);border-radius:10px;}
 .checkout-info-item{font-size:13px;color:var(--text-dim);display:flex;align-items:center;gap:8px;}
 .ci-icon{font-size:14px;}
-.checkout-buy-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;transition:0.2s;text-decoration:none;text-align:center;}
-.checkout-buy-btn:hover{filter:brightness(1.15);transform:translateY(-1px);}
+.checkout-pay-methods{margin-top:4px;}
+.checkout-pay-label{font-size:13px;color:var(--text-dim);margin:0 0 10px;font-weight:600;}
+.checkout-pay-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.checkout-pay-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border:1px solid rgba(124,58,237,0.25);background:var(--bg-raised);color:#fff;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:0.2s;position:relative;}
+.checkout-pay-btn:hover{border-color:var(--accent);background:rgba(124,58,237,0.1);transform:translateY(-1px);}
+.checkout-pay-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+.checkout-pay-btn .pay-icon{font-size:20px;}
+.checkout-pay-btn .pay-fee{font-size:10px;color:var(--text-dim);font-weight:400;}
+.crypto-btn:hover{border-color:#f7931a;box-shadow:0 0 12px rgba(247,147,26,0.2);}
+.card-btn:hover{border-color:#635bff;box-shadow:0 0 12px rgba(99,91,255,0.2);}
 .checkout-powered{text-align:center;font-size:11px;color:var(--text-dim);margin-top:12px;opacity:0.6;}
 @media(max-width:600px){.checkout-plans{grid-template-columns:1fr;}}
 </style>
@@ -1097,8 +1115,6 @@ const PRODUCTS = {
   },
 };
 
-// Replace YOUR_SELLIX_STORE with your actual Sellix store slug
-const SELLIX_STORE = 'YOUR_SELLIX_STORE';
 let selectedPlan = null;
 
 function openCheckout(productName, imgEl) {
@@ -1135,6 +1151,7 @@ function openCheckout(productName, imgEl) {
     }
   });
 
+  document.querySelectorAll('.checkout-pay-btn').forEach(b => b.disabled = false);
   document.getElementById('checkoutOverlay').classList.add('active');
   document.body.style.overflow = 'hidden';
 }
@@ -1143,10 +1160,33 @@ function selectPlan(plan, card) {
   selectedPlan = plan;
   document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
+}
 
-  const btn = document.getElementById('checkoutBuyBtn');
-  btn.href = `https://${SELLIX_STORE}.sellix.io/product/${plan.id}`;
-  btn.textContent = `Purchase Now — $${plan.price.toFixed(2)} `;
+async function buyNow(method) {
+  if (!selectedPlan) {
+    alert('Please select a plan first');
+    return;
+  }
+  const btns = document.querySelectorAll('.checkout-pay-btn');
+  btns.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+
+  try {
+    const resp = await fetch('/api/create-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product_id: selectedPlan.id, payment_method: method }),
+    });
+    const data = await resp.json();
+    if (data.url) {
+      window.open(data.url, '_blank');
+    } else {
+      alert(data.error || 'Failed to create payment. Please try again.');
+    }
+  } catch (err) {
+    alert('Connection error. Please try again.');
+  } finally {
+    btns.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+  }
 }
 
 function closeCheckout() {

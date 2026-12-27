@@ -23,101 +23,151 @@ function keyauthRequest(params) {
 }
 
 const PRODUCT_MAP = {
-  // Map your Sellix product IDs to KeyAuth expiry (in days) and level
-  // Update these with your actual Sellix product IDs after creating them
-  'fivem-1day':    { expiry: 1,   level: 1, name: 'FiveM External' },
-  'fivem-7day':    { expiry: 7,   level: 1, name: 'FiveM External' },
-  'fivem-30day':   { expiry: 30,  level: 1, name: 'FiveM External' },
-  'fivem-lifetime':{ expiry: 365, level: 1, name: 'FiveM External' },
-  'rust-1day':     { expiry: 1,   level: 2, name: 'Rust External' },
-  'rust-7day':     { expiry: 7,   level: 2, name: 'Rust External' },
-  'rust-30day':    { expiry: 30,  level: 2, name: 'Rust External' },
-  'rust-lifetime': { expiry: 365, level: 2, name: 'Rust External' },
+  'fivem-1day':       { expiry: 1,   level: 1, name: 'FiveM External' },
+  'fivem-7day':       { expiry: 7,   level: 1, name: 'FiveM External' },
+  'fivem-30day':      { expiry: 30,  level: 1, name: 'FiveM External' },
+  'fivem-lifetime':   { expiry: 365, level: 1, name: 'FiveM External' },
+  'rust-1day':        { expiry: 1,   level: 2, name: 'Rust External' },
+  'rust-7day':        { expiry: 7,   level: 2, name: 'Rust External' },
+  'rust-30day':       { expiry: 30,  level: 2, name: 'Rust External' },
+  'rust-lifetime':    { expiry: 365, level: 2, name: 'Rust External' },
   'fortnite-1day':    { expiry: 1,   level: 3, name: 'Fortnite External' },
   'fortnite-7day':    { expiry: 7,   level: 3, name: 'Fortnite External' },
   'fortnite-30day':   { expiry: 30,  level: 3, name: 'Fortnite External' },
   'fortnite-lifetime':{ expiry: 365, level: 3, name: 'Fortnite External' },
-  'gtav-1day':     { expiry: 1,   level: 4, name: 'GTA V Internal' },
-  'gtav-7day':     { expiry: 7,   level: 4, name: 'GTA V Internal' },
-  'gtav-30day':    { expiry: 30,  level: 4, name: 'GTA V Internal' },
-  'gtav-lifetime': { expiry: 365, level: 4, name: 'GTA V Internal' },
+  'gtav-1day':        { expiry: 1,   level: 4, name: 'GTA V Internal' },
+  'gtav-7day':        { expiry: 7,   level: 4, name: 'GTA V Internal' },
+  'gtav-30day':       { expiry: 30,  level: 4, name: 'GTA V Internal' },
+  'gtav-lifetime':    { expiry: 365, level: 4, name: 'GTA V Internal' },
 };
+
+function verifyNowPayments(body, ipnSecret) {
+  const sorted = Object.keys(body).sort().reduce((acc, key) => {
+    acc[key] = body[key];
+    return acc;
+  }, {});
+  const hmac = crypto.createHmac('sha512', ipnSecret).update(JSON.stringify(sorted)).digest('hex');
+  return hmac;
+}
 
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
-
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const webhookSecret = process.env.SELLIX_WEBHOOK_SECRET;
     const sellerKey = process.env.KEYAUTH_SELLER_KEY;
-
-    if (!webhookSecret || !sellerKey) {
-      console.error('Missing environment variables');
+    if (!sellerKey) {
+      console.error('Missing KEYAUTH_SELLER_KEY');
       return res.status(500).json({ error: 'Server configuration error' });
     }
 
-    // Verify Sellix webhook signature
-    const payload = JSON.stringify(req.body);
-    const headerSignature = req.headers['x-sellix-unescaped-signature'] ||
-                            req.headers['x-sellix-signature'];
+    const sig = req.headers['x-nowpayments-sig'];
+    const stripeSig = req.headers['stripe-signature'];
 
-    if (headerSignature) {
-      const computedSignature = crypto
-        .createHmac('sha512', webhookSecret)
-        .update(payload)
-        .digest('hex');
+    // --- NOWPayments IPN ---
+    if (sig) {
+      const ipnSecret = process.env.NOWPAYMENTS_IPN_SECRET;
+      if (!ipnSecret) {
+        console.error('Missing NOWPAYMENTS_IPN_SECRET');
+        return res.status(500).json({ error: 'Server configuration error' });
+      }
 
-      if (computedSignature !== headerSignature) {
-        return res.status(401).json({ error: 'Invalid signature' });
+      const computed = verifyNowPayments(req.body, ipnSecret);
+      if (computed !== sig) {
+        return res.status(401).json({ error: 'Invalid NOWPayments signature' });
+      }
+
+      const { payment_status, order_id, order_description } = req.body;
+
+      if (payment_status !== 'finished') {
+        return res.status(200).json({ message: 'Payment not finished yet' });
+      }
+
+      const productId = order_id || order_description;
+      const productConfig = PRODUCT_MAP[productId];
+      if (!productConfig) {
+        console.error(`Unknown product: ${productId}`);
+        return res.status(200).json({ message: 'Product not mapped' });
+      }
+
+      const result = await keyauthRequest({
+        type: 'add',
+        format: 'json',
+        sellerkey: sellerKey,
+        expiry: String(productConfig.expiry),
+        mask: 'PULSE-XXXXX-XXXXX-XXXXX',
+        level: String(productConfig.level),
+        amount: '1',
+      });
+
+      if (result.success) {
+        console.log(`[NOWPayments] Key generated for ${productConfig.name}: ${result.key || result.keys}`);
+        return res.status(200).json({ success: true, keys: result.key || result.keys });
+      } else {
+        console.error('[NOWPayments] KeyAuth error:', result.message);
+        return res.status(500).json({ error: 'Failed to generate license' });
       }
     }
 
-    const { event, data } = req.body;
+    // --- Stripe Webhook ---
+    if (stripeSig) {
+      const stripeSecret = process.env.STRIPE_WEBHOOK_SECRET;
+      if (!stripeSecret) {
+        console.error('Missing STRIPE_WEBHOOK_SECRET');
+        return res.status(500).json({ error: 'Server configuration error' });
+      }
 
-    // Only process completed orders
-    if (event !== 'order:paid' && event !== 'order:paid:product') {
-      return res.status(200).json({ message: 'Event ignored' });
-    }
+      const payload = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+      const elements = stripeSig.split(',');
+      const timestamp = elements.find(e => e.startsWith('t=')).substring(2);
+      const receivedSig = elements.find(e => e.startsWith('v1=')).substring(3);
+      const signedPayload = `${timestamp}.${payload}`;
+      const expectedSig = crypto.createHmac('sha256', stripeSecret).update(signedPayload).digest('hex');
 
-    const order = data;
-    const productId = order.product_id || order.uniqid;
-    const quantity = order.quantity || 1;
-    const customerEmail = order.customer_email;
+      if (expectedSig !== receivedSig) {
+        return res.status(401).json({ error: 'Invalid Stripe signature' });
+      }
 
-    // Look up product config
-    const productConfig = PRODUCT_MAP[productId];
-    if (!productConfig) {
-      console.error(`Unknown product ID: ${productId}`);
-      return res.status(200).json({ message: 'Product not mapped' });
-    }
+      const event = JSON.parse(payload);
 
-    // Generate license key(s) via KeyAuth Seller API
-    const result = await keyauthRequest({
-      type: 'add',
-      format: 'json',
-      sellerkey: sellerKey,
-      expiry: String(productConfig.expiry),
-      mask: 'PULSE-XXXXX-XXXXX-XXXXX',
-      level: String(productConfig.level),
-      amount: String(quantity),
-    });
+      if (event.type !== 'checkout.session.completed') {
+        return res.status(200).json({ message: 'Event ignored' });
+      }
 
-    if (result.success) {
-      console.log(`License generated for ${customerEmail}: ${result.key || result.keys}`);
-      return res.status(200).json({
-        success: true,
-        product: productConfig.name,
-        keys: result.key || result.keys,
+      const session = event.data.object;
+      const productId = session.metadata && session.metadata.product_id;
+      const customerEmail = session.customer_email || (session.customer_details && session.customer_details.email);
+
+      const productConfig = PRODUCT_MAP[productId];
+      if (!productConfig) {
+        console.error(`[Stripe] Unknown product: ${productId}`);
+        return res.status(200).json({ message: 'Product not mapped' });
+      }
+
+      const result = await keyauthRequest({
+        type: 'add',
+        format: 'json',
+        sellerkey: sellerKey,
+        expiry: String(productConfig.expiry),
+        mask: 'PULSE-XXXXX-XXXXX-XXXXX',
+        level: String(productConfig.level),
+        amount: '1',
       });
-    } else {
-      console.error('KeyAuth error:', result.message);
-      return res.status(500).json({ error: 'Failed to generate license' });
+
+      if (result.success) {
+        console.log(`[Stripe] Key generated for ${customerEmail} - ${productConfig.name}: ${result.key || result.keys}`);
+        return res.status(200).json({ success: true, keys: result.key || result.keys });
+      } else {
+        console.error('[Stripe] KeyAuth error:', result.message);
+        return res.status(500).json({ error: 'Failed to generate license' });
+      }
     }
+
+    return res.status(400).json({ error: 'Unknown webhook source' });
   } catch (err) {
     console.error('Webhook error:', err);
     return res.status(500).json({ error: 'Internal server error' });
