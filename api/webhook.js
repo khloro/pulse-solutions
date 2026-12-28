@@ -1,6 +1,54 @@
 const crypto = require('crypto');
 const https = require('https');
 
+function sendEmail(to, subject, html) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !to) return Promise.resolve();
+  const body = JSON.stringify({
+    from: 'Pulse Solutions <orders@pulsesolutions.fyi>',
+    to: [to],
+    subject,
+    html,
+  });
+  return new Promise((resolve) => {
+    const req = https.request({
+      hostname: 'api.resend.com',
+      path: '/emails',
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+      },
+    }, (res) => {
+      let data = '';
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => { console.log('[Email]', res.statusCode, data); resolve(); });
+    });
+    req.on('error', (e) => { console.error('[Email] Error:', e.message); resolve(); });
+    req.write(body);
+    req.end();
+  });
+}
+
+function keyEmailHtml(productName, key, duration) {
+  return `
+    <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:30px;background:#13121b;color:#f7f5ff;border-radius:12px">
+      <h2 style="color:#a99aff;margin:0 0 20px">Your License Key</h2>
+      <p style="color:#b8b5c5;margin:0 0 16px">Thank you for your purchase from Pulse Solutions.</p>
+      <div style="background:#1c1b27;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:16px;margin:0 0 16px">
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">Product</p>
+        <p style="color:#f7f5ff;font-size:16px;font-weight:700;margin:0 0 12px">${productName}</p>
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">License Key</p>
+        <p style="color:#4ade80;font-size:18px;font-weight:700;letter-spacing:.05em;margin:0 0 12px">${key}</p>
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">Duration</p>
+        <p style="color:#f7f5ff;margin:0">${duration}</p>
+      </div>
+      <p style="color:#807c8e;font-size:11px;margin:16px 0 0">Your key is HWID-locked on first activation. Keep it safe and do not share it. All sales are final.</p>
+      <p style="color:#807c8e;font-size:11px;margin:8px 0 0">— Pulse Solutions</p>
+    </div>`;
+}
+
 function keyauthRequest(params) {
   return new Promise((resolve, reject) => {
     const query = new URLSearchParams(params).toString();
@@ -102,14 +150,20 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ message: 'Payment not finished yet' });
       }
 
-      const productId = order_id || order_description;
+      let productId = order_id;
+      let customerEmail = null;
+      if (order_description && order_description.includes('||')) {
+        const parts = order_description.split('||');
+        customerEmail = parts[1];
+      }
+      if (!productId) productId = order_description ? order_description.split('||')[0] : null;
       const productConfig = PRODUCT_MAP[productId];
       if (!productConfig) {
         console.error(`Unknown product: ${productId}`);
         return res.status(200).json({ message: 'Product not mapped' });
       }
 
-      const keyNote = `${productConfig.name} - ${productConfig.duration} | crypto | ${new Date().toISOString().split('T')[0]}`;
+      const keyNote = `${productConfig.name} - ${productConfig.duration} | crypto | ${customerEmail || 'unknown'} | ${new Date().toISOString().split('T')[0]}`;
       const result = await keyauthRequest({
         type: 'add',
         format: 'json',
@@ -122,8 +176,12 @@ module.exports = async function handler(req, res) {
       });
 
       if (result.success) {
-        console.log(`[NOWPayments] Key generated for ${productConfig.name} (${productConfig.duration}): ${result.key || result.keys}`);
-        return res.status(200).json({ success: true, keys: result.key || result.keys });
+        const generatedKey = result.key || (result.keys && result.keys[0]) || result.keys;
+        console.log(`[NOWPayments] Key generated for ${productConfig.name} (${productConfig.duration}): ${generatedKey}`);
+        if (customerEmail) {
+          await sendEmail(customerEmail, `Your Pulse Solutions License Key — ${productConfig.name}`, keyEmailHtml(`${productConfig.name} - ${productConfig.duration}`, generatedKey, productConfig.duration));
+        }
+        return res.status(200).json({ success: true, keys: generatedKey });
       } else {
         console.error('[NOWPayments] KeyAuth error:', result.message);
         return res.status(500).json({ error: 'Failed to generate license' });
@@ -178,8 +236,12 @@ module.exports = async function handler(req, res) {
       });
 
       if (result.success) {
-        console.log(`[Stripe] Key generated for ${customerEmail} - ${productConfig.name} (${productConfig.duration}): ${result.key || result.keys}`);
-        return res.status(200).json({ success: true, keys: result.key || result.keys });
+        const generatedKey = result.key || (result.keys && result.keys[0]) || result.keys;
+        console.log(`[Stripe] Key generated for ${customerEmail} - ${productConfig.name} (${productConfig.duration}): ${generatedKey}`);
+        if (customerEmail) {
+          await sendEmail(customerEmail, `Your Pulse Solutions License Key — ${productConfig.name}`, keyEmailHtml(`${productConfig.name} - ${productConfig.duration}`, generatedKey, productConfig.duration));
+        }
+        return res.status(200).json({ success: true, keys: generatedKey });
       } else {
         console.error('[Stripe] KeyAuth error:', result.message);
         return res.status(500).json({ error: 'Failed to generate license' });

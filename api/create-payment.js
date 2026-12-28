@@ -1,5 +1,56 @@
 const https = require('https');
 
+function sendEmail(to, subject, html) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !to) return Promise.resolve();
+  const body = JSON.stringify({
+    from: 'Pulse Solutions <orders@pulsesolutions.fyi>',
+    to: [to],
+    subject,
+    html,
+  });
+  return new Promise((resolve) => {
+    const req = https.request({
+      hostname: 'api.resend.com',
+      path: '/emails',
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+      },
+    }, (res) => {
+      let data = '';
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => {
+        console.log('[Email]', res.statusCode, data);
+        resolve();
+      });
+    });
+    req.on('error', (e) => { console.error('[Email] Error:', e.message); resolve(); });
+    req.write(body);
+    req.end();
+  });
+}
+
+function keyEmailHtml(productName, key, expiry) {
+  return `
+    <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:30px;background:#13121b;color:#f7f5ff;border-radius:12px">
+      <h2 style="color:#a99aff;margin:0 0 20px">Your License Key</h2>
+      <p style="color:#b8b5c5;margin:0 0 16px">Thank you for your purchase from Pulse Solutions.</p>
+      <div style="background:#1c1b27;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:16px;margin:0 0 16px">
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">Product</p>
+        <p style="color:#f7f5ff;font-size:16px;font-weight:700;margin:0 0 12px">${productName}</p>
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">License Key</p>
+        <p style="color:#4ade80;font-size:18px;font-weight:700;letter-spacing:.05em;margin:0 0 12px">${key}</p>
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">Duration</p>
+        <p style="color:#f7f5ff;margin:0">${expiry}</p>
+      </div>
+      <p style="color:#807c8e;font-size:11px;margin:16px 0 0">Your key is HWID-locked on first activation. Keep it safe and do not share it. All sales are final.</p>
+      <p style="color:#807c8e;font-size:11px;margin:8px 0 0">— Pulse Solutions</p>
+    </div>`;
+}
+
 const COUPONS = {
   'PULSE100': { discount: 100 },
 };
@@ -63,17 +114,18 @@ const PRODUCTS = {
   'fortnite-lifetime':    { price: 59.99,  name: 'Fortnite External - Lifetime' },
 };
 
-function nowPaymentsInvoice(apiKey, product, productId) {
+function nowPaymentsInvoice(apiKey, product, productId, customerEmail) {
   return new Promise((resolve, reject) => {
-    const body = JSON.stringify({
+    const invoiceData = {
       price_amount: product.price,
       price_currency: 'usd',
       order_id: productId,
-      order_description: product.name,
+      order_description: customerEmail ? `${product.name}||${customerEmail}` : product.name,
       ipn_callback_url: 'https://pulsesolutions.fyi/api/webhook',
       success_url: 'https://pulsesolutions.fyi/?payment=success',
       cancel_url: 'https://pulsesolutions.fyi/?payment=cancel',
-    });
+    };
+    const body = JSON.stringify(invoiceData);
 
     const options = {
       hostname: 'api.nowpayments.io',
@@ -100,7 +152,7 @@ function nowPaymentsInvoice(apiKey, product, productId) {
   });
 }
 
-function stripeCheckout(secretKey, product, productId) {
+function stripeCheckout(secretKey, product, productId, customerEmail) {
   return new Promise((resolve, reject) => {
     const params = new URLSearchParams({
       'line_items[0][price_data][currency]': 'usd',
@@ -112,6 +164,7 @@ function stripeCheckout(secretKey, product, productId) {
       'cancel_url': 'https://pulsesolutions.fyi/?payment=cancel',
       'metadata[product_id]': productId,
     });
+    if (customerEmail) params.set('customer_email', customerEmail);
 
     const body = params.toString();
     const options = {
@@ -148,7 +201,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { product_id, payment_method, coupon } = req.body;
+    const { product_id, payment_method, coupon, email } = req.body;
 
     if (!product_id || !PRODUCTS[product_id]) {
       return res.status(400).json({ error: 'Invalid product' });
@@ -171,6 +224,9 @@ module.exports = async function handler(req, res) {
       const key = `PULSE-${seg()}-${seg()}-${seg()}`;
 
       console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key} | Expires: ${expiry} day(s)`);
+      if (email) {
+        sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, `${expiry} day(s)`));
+      }
       return res.status(200).json({ key, product: product.name, expiry: `${expiry} day(s)` });
     }
 
@@ -178,7 +234,7 @@ module.exports = async function handler(req, res) {
       const apiKey = process.env.NOWPAYMENTS_API_KEY;
       if (!apiKey) return res.status(500).json({ error: 'NOWPayments not configured' });
 
-      const invoice = await nowPaymentsInvoice(apiKey, product, product_id);
+      const invoice = await nowPaymentsInvoice(apiKey, product, product_id, email);
       if (invoice.invoice_url) {
         return res.status(200).json({ url: invoice.invoice_url });
       }
@@ -190,7 +246,7 @@ module.exports = async function handler(req, res) {
       const secretKey = process.env.STRIPE_SECRET_KEY;
       if (!secretKey) return res.status(500).json({ error: 'Stripe not configured' });
 
-      const session = await stripeCheckout(secretKey, product, product_id);
+      const session = await stripeCheckout(secretKey, product, product_id, email);
       if (session.url) {
         return res.status(200).json({ url: session.url });
       }
