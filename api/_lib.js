@@ -12,7 +12,7 @@ const DURATIONS = {
 };
 
 const CATALOG = {
-  robrun:       { level: 2, title: 'Rob Run',           prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
+  robrun:       { level: 2, title: 'Rob Run',           download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
   disconnect:   { level: 3, title: 'Disconnect Cheat',  prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
   rustinternal: { level: 4, title: 'Rust Internal',     prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
   hwid:         { level: 5, title: 'HWID Spoofer',      prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
@@ -30,6 +30,7 @@ for (const [prefix, item] of Object.entries(CATALOG)) {
       days: d.days,
       level: item.level,
       licenseDays: durationKey === 'lifetime' ? 3650 : d.days,
+      download: item.download || null,
       name: `${item.title} - ${d.label}`,
     };
   }
@@ -81,7 +82,12 @@ function shell(heading, inner) {
     </div>`;
 }
 
-function keyEmailHtml(productName, key, duration) {
+function keyEmailHtml(productName, key, duration, downloadUrl) {
+  const download = downloadUrl ? `
+      <div style="text-align:center;margin:0 0 8px">
+        <a href="${esc(downloadUrl)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 28px;border-radius:8px">Download Pulse Setup</a>
+      </div>
+      <p style="color:#807c8e;font-size:11px;margin:0 0 16px;word-break:break-all">Or paste this link into your browser: ${esc(downloadUrl)}</p>` : '';
   return shell('Your License Key', `
       <p style="color:#b8b5c5;margin:0 0 16px">Thank you for your purchase from Pulse Solutions.</p>
       <div style="background:#1c1b27;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:16px;margin:0 0 16px">
@@ -92,6 +98,7 @@ function keyEmailHtml(productName, key, duration) {
         <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">Duration</p>
         <p style="color:#f7f5ff;margin:0">${esc(duration)}</p>
       </div>
+      ${download}
       <p style="color:#807c8e;font-size:11px;margin:16px 0 0">Your key is HWID-locked on first activation. Keep it safe and do not share it. All sales are final.</p>`);
 }
 
@@ -138,7 +145,7 @@ async function deliver(orderId, productId, email, method, key) {
   await redis('SET', `order:${orderId}`, JSON.stringify(record));
   await redis('LPUSH', 'sold', JSON.stringify(record));
   if (email) {
-    await sendEmail(email, `Your Pulse Solutions License Key — ${product.title}`, keyEmailHtml(product.name, key, product.duration));
+    await sendEmail(email, `Your Pulse Solutions License Key — ${product.title}`, keyEmailHtml(product.name, key, product.duration, product.download));
   }
   if (autoKeysEnabled()) return record;
   const left = await stockCount(productId);
@@ -152,7 +159,11 @@ async function deliver(orderId, productId, email, method, key) {
 // With a KeyAuth Seller API key set, every order gets a freshly generated license and stock is only a fallback.
 function sellerKey() {
   const key = (process.env.KEYAUTH_SELLER_KEY || '').trim();
-  return /^[a-f0-9]{32}$/i.test(key) ? key : null;
+  // Accept any real-looking seller token (format-agnostic); reject empty and the
+  // old OwnerID placeholder. KeyAuth itself is the final judge in generateKey().
+  if (key.length < 16) return null;
+  if (key === 'VHKIcJvchn') return null;
+  return key;
 }
 
 function autoKeysEnabled() {

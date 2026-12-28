@@ -132,7 +132,7 @@ module.exports = async function handler(req, res) {
         console.log(`[Coupon] Placeholder key generated for ${product.name} (${code})`);
       }
 
-      await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, expiryLabel));
+      await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, expiryLabel, product.download));
       return res.status(200).json({ key, product: product.name, expiry: expiryLabel });
     }
 
