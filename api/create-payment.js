@@ -1,5 +1,34 @@
 const https = require('https');
 
+const COUPONS = {
+  'PULSE100': { discount: 100 },
+};
+
+function keyauthRequest(params) {
+  return new Promise((resolve, reject) => {
+    const query = new URLSearchParams(params).toString();
+    const options = {
+      hostname: 'keyauth.win',
+      path: `/api/seller/?${query}`,
+      method: 'GET',
+    };
+    const req = https.request(options, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => {
+        try { resolve(JSON.parse(data)); }
+        catch { resolve({ success: false, message: data }); }
+      });
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+const EXPIRY_MAP = {
+  '1day': 1, '3day': 3, '7day': 7, '15day': 15, '30day': 30, '90day': 90, 'lifetime': 365, '1year': 365,
+};
+
 const PRODUCTS = {
   // Rob Run
   'robrun-1day':          { price: 4.99,   name: 'Rob Run - 1 Day' },
@@ -119,13 +148,47 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { product_id, payment_method } = req.body;
+    const { product_id, payment_method, coupon } = req.body;
 
     if (!product_id || !PRODUCTS[product_id]) {
       return res.status(400).json({ error: 'Invalid product' });
     }
 
     const product = PRODUCTS[product_id];
+
+    if (payment_method === 'coupon' && coupon) {
+      const code = coupon.toUpperCase().trim();
+      const couponData = COUPONS[code];
+      if (!couponData || couponData.discount !== 100) {
+        return res.status(400).json({ error: 'Invalid or expired coupon code' });
+      }
+
+      const sellerKey = process.env.KEYAUTH_SELLER_KEY;
+      if (!sellerKey) return res.status(500).json({ error: 'KeyAuth not configured' });
+
+      const durationKey = product_id.split('-').pop();
+      const expiry = EXPIRY_MAP[durationKey] || 1;
+
+      const keyNote = `${product.name} | coupon:${code} | ${new Date().toISOString().split('T')[0]}`;
+      const result = await keyauthRequest({
+        type: 'add',
+        format: 'json',
+        sellerkey: sellerKey,
+        expiry: String(expiry),
+        mask: 'PULSE-XXXXX-XXXXX-XXXXX',
+        level: '1',
+        amount: '1',
+        note: keyNote,
+      });
+
+      if (result.success) {
+        const key = result.key || (result.keys && result.keys[0]) || result.keys;
+        console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key}`);
+        return res.status(200).json({ key, product: product.name });
+      }
+      console.error('[Coupon] KeyAuth error:', result.message);
+      return res.status(500).json({ error: 'Failed to generate license key' });
+    }
 
     if (payment_method === 'crypto') {
       const apiKey = process.env.NOWPAYMENTS_API_KEY;
