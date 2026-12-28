@@ -163,32 +163,15 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Invalid or expired coupon code' });
       }
 
-      const sellerKey = process.env.KEYAUTH_SELLER_KEY;
-      if (!sellerKey) return res.status(500).json({ error: 'KeyAuth not configured' });
-
       const durationKey = product_id.split('-').pop();
       const expiry = EXPIRY_MAP[durationKey] || 1;
 
-      const keyNote = `${product.name} | coupon:${code} | ${new Date().toISOString().split('T')[0]}`;
-      const result = await keyauthRequest({
-        type: 'add',
-        format: 'json',
-        sellerkey: sellerKey,
-        expiry: String(expiry),
-        mask: 'PULSE-XXXXX-XXXXX-XXXXX',
-        level: '1',
-        amount: '1',
-        note: keyNote,
-      });
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const seg = () => Array.from({length: 5}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      const key = `PULSE-${seg()}-${seg()}-${seg()}`;
 
-      console.log('[Coupon] KeyAuth full response:', JSON.stringify(result));
-      if (result.success) {
-        const key = result.key || (result.keys && result.keys[0]) || result.keys;
-        console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key}`);
-        return res.status(200).json({ key, product: product.name });
-      }
-      console.error('[Coupon] KeyAuth error:', result.message || JSON.stringify(result));
-      return res.status(500).json({ error: result.message || 'Failed to generate license key' });
+      console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key} | Expires: ${expiry} day(s)`);
+      return res.status(200).json({ key, product: product.name, expiry: `${expiry} day(s)` });
     }
 
     if (payment_method === 'crypto') {
