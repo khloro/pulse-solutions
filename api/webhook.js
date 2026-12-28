@@ -23,22 +23,22 @@ function keyauthRequest(params) {
 }
 
 const PRODUCT_MAP = {
-  'fivem-1day':       { expiry: 1,   level: 1, name: 'FiveM External' },
-  'fivem-7day':       { expiry: 7,   level: 1, name: 'FiveM External' },
-  'fivem-30day':      { expiry: 30,  level: 1, name: 'FiveM External' },
-  'fivem-lifetime':   { expiry: 365, level: 1, name: 'FiveM External' },
-  'rust-1day':        { expiry: 1,   level: 2, name: 'Rust External' },
-  'rust-7day':        { expiry: 7,   level: 2, name: 'Rust External' },
-  'rust-30day':       { expiry: 30,  level: 2, name: 'Rust External' },
-  'rust-lifetime':    { expiry: 365, level: 2, name: 'Rust External' },
-  'fortnite-1day':    { expiry: 1,   level: 3, name: 'Fortnite External' },
-  'fortnite-7day':    { expiry: 7,   level: 3, name: 'Fortnite External' },
-  'fortnite-30day':   { expiry: 30,  level: 3, name: 'Fortnite External' },
-  'fortnite-lifetime':{ expiry: 365, level: 3, name: 'Fortnite External' },
-  'gtav-1day':        { expiry: 1,   level: 4, name: 'GTA V Internal' },
-  'gtav-7day':        { expiry: 7,   level: 4, name: 'GTA V Internal' },
-  'gtav-30day':       { expiry: 30,  level: 4, name: 'GTA V Internal' },
-  'gtav-lifetime':    { expiry: 365, level: 4, name: 'GTA V Internal' },
+  'fivem-1day':       { expiry: 1,   level: 1, name: 'FiveM External',    duration: '1 Day' },
+  'fivem-7day':       { expiry: 7,   level: 1, name: 'FiveM External',    duration: '7 Days' },
+  'fivem-30day':      { expiry: 30,  level: 1, name: 'FiveM External',    duration: '30 Days' },
+  'fivem-lifetime':   { expiry: 365, level: 1, name: 'FiveM External',    duration: 'Lifetime' },
+  'rust-1day':        { expiry: 1,   level: 2, name: 'Rust External',     duration: '1 Day' },
+  'rust-7day':        { expiry: 7,   level: 2, name: 'Rust External',     duration: '7 Days' },
+  'rust-30day':       { expiry: 30,  level: 2, name: 'Rust External',     duration: '30 Days' },
+  'rust-lifetime':    { expiry: 365, level: 2, name: 'Rust External',     duration: 'Lifetime' },
+  'fortnite-1day':    { expiry: 1,   level: 3, name: 'Fortnite External', duration: '1 Day' },
+  'fortnite-7day':    { expiry: 7,   level: 3, name: 'Fortnite External', duration: '7 Days' },
+  'fortnite-30day':   { expiry: 30,  level: 3, name: 'Fortnite External', duration: '30 Days' },
+  'fortnite-lifetime':{ expiry: 365, level: 3, name: 'Fortnite External', duration: 'Lifetime' },
+  'gtav-1day':        { expiry: 1,   level: 4, name: 'GTA V Internal',    duration: '1 Day' },
+  'gtav-7day':        { expiry: 7,   level: 4, name: 'GTA V Internal',    duration: '7 Days' },
+  'gtav-30day':       { expiry: 30,  level: 4, name: 'GTA V Internal',    duration: '30 Days' },
+  'gtav-lifetime':    { expiry: 365, level: 4, name: 'GTA V Internal',    duration: 'Lifetime' },
 };
 
 function verifyNowPayments(body, ipnSecret) {
@@ -94,6 +94,7 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ message: 'Product not mapped' });
       }
 
+      const keyNote = `${productConfig.name} - ${productConfig.duration} | crypto | ${new Date().toISOString().split('T')[0]}`;
       const result = await keyauthRequest({
         type: 'add',
         format: 'json',
@@ -102,10 +103,11 @@ module.exports = async function handler(req, res) {
         mask: 'PULSE-XXXXX-XXXXX-XXXXX',
         level: String(productConfig.level),
         amount: '1',
+        note: keyNote,
       });
 
       if (result.success) {
-        console.log(`[NOWPayments] Key generated for ${productConfig.name}: ${result.key || result.keys}`);
+        console.log(`[NOWPayments] Key generated for ${productConfig.name} (${productConfig.duration}): ${result.key || result.keys}`);
         return res.status(200).json({ success: true, keys: result.key || result.keys });
       } else {
         console.error('[NOWPayments] KeyAuth error:', result.message);
@@ -148,6 +150,7 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({ message: 'Product not mapped' });
       }
 
+      const keyNote = `${productConfig.name} - ${productConfig.duration} | card | ${customerEmail || 'unknown'} | ${new Date().toISOString().split('T')[0]}`;
       const result = await keyauthRequest({
         type: 'add',
         format: 'json',
@@ -156,10 +159,11 @@ module.exports = async function handler(req, res) {
         mask: 'PULSE-XXXXX-XXXXX-XXXXX',
         level: String(productConfig.level),
         amount: '1',
+        note: keyNote,
       });
 
       if (result.success) {
-        console.log(`[Stripe] Key generated for ${customerEmail} - ${productConfig.name}: ${result.key || result.keys}`);
+        console.log(`[Stripe] Key generated for ${customerEmail} - ${productConfig.name} (${productConfig.duration}): ${result.key || result.keys}`);
         return res.status(200).json({ success: true, keys: result.key || result.keys });
       } else {
         console.error('[Stripe] KeyAuth error:', result.message);
