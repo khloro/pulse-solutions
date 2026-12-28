@@ -1,6 +1,8 @@
 const https = require('https');
 const { PRODUCTS, sendEmail, keyEmailHtml, stockCount } = require('./_lib');
 
+const EMAIL_PATTERN = /^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/;
+
 const COUPONS = {
   'PULSE100': { discount: 100 },
 };
@@ -92,13 +94,18 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { product_id, payment_method, coupon, email } = req.body;
+    const { product_id, payment_method, coupon } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
 
     if (!product_id || !PRODUCTS[product_id]) {
       return res.status(400).json({ error: 'Invalid product' });
     }
 
     const product = PRODUCTS[product_id];
+
+    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+      return res.status(400).json({ error: 'Enter a valid email address. Your license key is sent there.' });
+    }
 
     if (payment_method === 'coupon' && coupon) {
       const code = coupon.toUpperCase().trim();
@@ -114,9 +121,7 @@ module.exports = async function handler(req, res) {
       const key = `PULSE-${seg()}-${seg()}-${seg()}`;
 
       console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key} | Expires: ${expiry} day(s)`);
-      if (email) {
-        await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, `${expiry} day(s)`));
-      }
+      await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, `${expiry} day(s)`));
       return res.status(200).json({ key, product: product.name, expiry: `${expiry} day(s)` });
     }
 
