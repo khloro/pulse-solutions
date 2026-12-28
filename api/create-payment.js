@@ -1,22 +1,22 @@
 const https = require('https');
 
 const PRODUCTS = {
-  'fivem-1day':       { price: 9.99,  name: 'FiveM External - 1 Day' },
+  'fivem-1day':       { price: 4.99,  name: 'FiveM External - 1 Day' },
   'fivem-7day':       { price: 9.99,  name: 'FiveM External - 7 Days' },
-  'fivem-30day':      { price: 9.99,  name: 'FiveM External - 30 Days' },
-  'fivem-lifetime':   { price: 9.99,  name: 'FiveM External - Lifetime' },
-  'rust-1day':        { price: 7.99,  name: 'Rust External - 1 Day' },
+  'fivem-30day':      { price: 24.99, name: 'FiveM External - 30 Days' },
+  'fivem-lifetime':   { price: 49.99, name: 'FiveM External - Lifetime' },
+  'rust-1day':        { price: 3.99,  name: 'Rust External - 1 Day' },
   'rust-7day':        { price: 7.99,  name: 'Rust External - 7 Days' },
-  'rust-30day':       { price: 7.99,  name: 'Rust External - 30 Days' },
-  'rust-lifetime':    { price: 7.99,  name: 'Rust External - Lifetime' },
-  'fortnite-1day':    { price: 12.99, name: 'Fortnite External - 1 Day' },
+  'rust-30day':       { price: 19.99, name: 'Rust External - 30 Days' },
+  'rust-lifetime':    { price: 39.99, name: 'Rust External - Lifetime' },
+  'fortnite-1day':    { price: 5.99,  name: 'Fortnite External - 1 Day' },
   'fortnite-7day':    { price: 12.99, name: 'Fortnite External - 7 Days' },
-  'fortnite-30day':   { price: 12.99, name: 'Fortnite External - 30 Days' },
-  'fortnite-lifetime':{ price: 12.99, name: 'Fortnite External - Lifetime' },
-  'gtav-1day':        { price: 14.99, name: 'GTA V Internal - 1 Day' },
+  'fortnite-30day':   { price: 29.99, name: 'Fortnite External - 30 Days' },
+  'fortnite-lifetime':{ price: 59.99, name: 'Fortnite External - Lifetime' },
+  'gtav-1day':        { price: 5.99,  name: 'GTA V Internal - 1 Day' },
   'gtav-7day':        { price: 14.99, name: 'GTA V Internal - 7 Days' },
-  'gtav-30day':       { price: 14.99, name: 'GTA V Internal - 30 Days' },
-  'gtav-lifetime':    { price: 14.99, name: 'GTA V Internal - Lifetime' },
+  'gtav-30day':       { price: 34.99, name: 'GTA V Internal - 30 Days' },
+  'gtav-lifetime':    { price: 69.99, name: 'GTA V Internal - Lifetime' },
 };
 
 function nowPaymentsInvoice(apiKey, product, productId) {
