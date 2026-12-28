@@ -181,13 +181,14 @@ module.exports = async function handler(req, res) {
         note: keyNote,
       });
 
+      console.log('[Coupon] KeyAuth full response:', JSON.stringify(result));
       if (result.success) {
         const key = result.key || (result.keys && result.keys[0]) || result.keys;
         console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key}`);
         return res.status(200).json({ key, product: product.name });
       }
-      console.error('[Coupon] KeyAuth error:', result.message);
-      return res.status(500).json({ error: 'Failed to generate license key' });
+      console.error('[Coupon] KeyAuth error:', result.message || JSON.stringify(result));
+      return res.status(500).json({ error: result.message || 'Failed to generate license key' });
     }
 
     if (payment_method === 'crypto') {
