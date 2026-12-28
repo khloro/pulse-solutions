@@ -97,17 +97,6 @@ module.exports = async function handler(req, res) {
     const { product_id, payment_method, coupon } = req.body;
     const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
 
-    // TEMP diagnostic: reports only presence/length, never the key value. Removed after setup.
-    if (coupon === 'DIAGKEY7729') {
-      const raw = process.env.KEYAUTH_SELLER_KEY || '';
-      return res.status(200).json({
-        present: raw.length > 0,
-        trimmedLength: raw.trim().length,
-        isOldPlaceholder: raw.trim() === 'VHKIcJvchn',
-        autoKeysEnabled: autoKeysEnabled(),
-      });
-    }
-
     if (!product_id || !PRODUCTS[product_id]) {
       return res.status(400).json({ error: 'Invalid product' });
     }
@@ -128,20 +117,12 @@ module.exports = async function handler(req, res) {
       const expiry = product.days;
       const expiryLabel = product.licenseDays >= 3650 ? 'Lifetime' : `${expiry} day(s)`;
 
-      let key;
-      if (autoKeysEnabled()) {
-        // TEMP TEST: issue a real KeyAuth license so coupon redemption exercises live generation.
-        key = await generateKey(product_id);
-        if (!key) {
-          return res.status(503).json({ error: 'Key service temporarily unavailable. Please try again shortly.' });
-        }
-        console.log(`[Coupon] Real KeyAuth key generated for ${product.name} (${code})`);
-      } else {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        const seg = () => Array.from({length: 5}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-        key = `${product.keyPrefix}-${seg()}-${seg()}-${seg()}`;
-        console.log(`[Coupon] Placeholder key generated for ${product.name} (${code})`);
-      }
+      // Coupon redemptions always issue a non-functional placeholder, never a real
+      // license — real keys are generated only for paid orders.
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const seg = () => Array.from({length: 5}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      const key = `${product.keyPrefix}-${seg()}-${seg()}-${seg()}`;
+      console.log(`[Coupon] Placeholder key generated for ${product.name} (${code})`);
 
       await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, expiryLabel, product.download));
       return res.status(200).json({ key, product: product.name, expiry: expiryLabel });
