@@ -1,0 +1,209 @@
+const https = require('https');
+
+const DURATIONS = {
+  '1day':     { label: '1 Day',    days: 1 },
+  '3day':     { label: '3 Days',   days: 3 },
+  '7day':     { label: '7 Days',   days: 7 },
+  '15day':    { label: '15 Days',  days: 15 },
+  '30day':    { label: '30 Days',  days: 30 },
+  '90day':    { label: '90 Days',  days: 90 },
+  '1year':    { label: '1 Year',   days: 365 },
+  'lifetime': { label: 'Lifetime', days: 365 },
+};
+
+const CATALOG = {
+  robrun:       { title: 'Rob Run',           prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
+  disconnect:   { title: 'Disconnect Cheat',  prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
+  rustinternal: { title: 'Rust Internal',     prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
+  hwid:         { title: 'HWID Spoofer',      prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
+  fortnite:     { title: 'Fortnite External', prices: { '1day': 5.99, '7day': 12.99, '30day': 29.99, 'lifetime': 59.99 } },
+};
+
+const PRODUCTS = {};
+for (const [prefix, item] of Object.entries(CATALOG)) {
+  for (const [durationKey, price] of Object.entries(item.prices)) {
+    const d = DURATIONS[durationKey];
+    PRODUCTS[`${prefix}-${durationKey}`] = {
+      price,
+      title: item.title,
+      duration: d.label,
+      days: d.days,
+      name: `${item.title} - ${d.label}`,
+    };
+  }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function sendEmail(to, subject, html) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey || !to) return Promise.resolve(false);
+  const body = JSON.stringify({
+    from: 'Pulse Solutions <orders@pulsesolutions.fyi>',
+    to: [to],
+    subject,
+    html,
+  });
+  return new Promise((resolve) => {
+    const req = https.request({
+      hostname: 'api.resend.com',
+      path: '/emails',
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+      },
+    }, (res) => {
+      let data = '';
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => {
+        console.log('[Email]', res.statusCode, data);
+        resolve(res.statusCode >= 200 && res.statusCode < 300);
+      });
+    });
+    req.on('error', (e) => { console.error('[Email] Error:', e.message); resolve(false); });
+    req.write(body);
+    req.end();
+  });
+}
+
+function shell(heading, inner) {
+  return `
+    <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:30px;background:#13121b;color:#f7f5ff;border-radius:12px">
+      <h2 style="color:#a99aff;margin:0 0 20px">${heading}</h2>
+      ${inner}
+      <p style="color:#807c8e;font-size:11px;margin:8px 0 0">— Pulse Solutions</p>
+    </div>`;
+}
+
+function keyEmailHtml(productName, key, duration) {
+  return shell('Your License Key', `
+      <p style="color:#b8b5c5;margin:0 0 16px">Thank you for your purchase from Pulse Solutions.</p>
+      <div style="background:#1c1b27;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:16px;margin:0 0 16px">
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">Product</p>
+        <p style="color:#f7f5ff;font-size:16px;font-weight:700;margin:0 0 12px">${esc(productName)}</p>
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">License Key</p>
+        <p style="color:#4ade80;font-size:18px;font-weight:700;letter-spacing:.05em;margin:0 0 12px">${esc(key)}</p>
+        <p style="color:#a3a0b4;font-size:12px;margin:0 0 6px">Duration</p>
+        <p style="color:#f7f5ff;margin:0">${esc(duration)}</p>
+      </div>
+      <p style="color:#807c8e;font-size:11px;margin:16px 0 0">Your key is HWID-locked on first activation. Keep it safe and do not share it. All sales are final.</p>`);
+}
+
+function pendingEmailHtml(productName) {
+  return shell('Order Received', `
+      <p style="color:#b8b5c5;margin:0 0 16px">Thank you for your purchase from Pulse Solutions. Your payment for <strong style="color:#f7f5ff">${esc(productName)}</strong> was received.</p>
+      <p style="color:#b8b5c5;margin:0 0 16px">Your license key is being prepared and will arrive in a separate email shortly. You do not need to do anything.</p>`);
+}
+
+function redisConfig() {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  return url && token ? { url: url.replace(/\/$/, ''), token } : null;
+}
+
+async function redis(...command) {
+  const cfg = redisConfig();
+  if (!cfg) throw new Error('Stock database is not configured');
+  const resp = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(command),
+  });
+  const data = await resp.json();
+  if (!resp.ok || data.error) throw new Error(`Redis ${command[0]} failed: ${data.error || resp.status}`);
+  return data.result;
+}
+
+const stockKey = (productId) => `stock:${productId}`;
+
+function stockCount(productId) {
+  return redis('LLEN', stockKey(productId));
+}
+
+async function alertOwner(subject, text) {
+  const owner = process.env.OWNER_EMAIL;
+  if (!owner) return;
+  await sendEmail(owner, subject, shell('Store Alert', `<p style="color:#b8b5c5;margin:0 0 16px">${esc(text)}</p>`));
+}
+
+async function deliver(orderId, productId, email, method, key) {
+  const product = PRODUCTS[productId];
+  const record = { order: orderId, product: productId, email: email || null, method, key, date: new Date().toISOString() };
+  await redis('SET', `order:${orderId}`, JSON.stringify(record));
+  await redis('LPUSH', 'sold', JSON.stringify(record));
+  if (email) {
+    await sendEmail(email, `Your Pulse Solutions License Key — ${product.title}`, keyEmailHtml(product.name, key, product.duration));
+  }
+  const left = await stockCount(productId);
+  if (left <= 2) {
+    await alertOwner(`Low stock: ${product.name}`, `${product.name} has ${left} key(s) left in stock.`);
+  }
+  return record;
+}
+
+// One paid order gets at most one key, however many times the payment provider repeats its webhook.
+async function fulfillOrder(orderId, productId, email, method) {
+  const product = PRODUCTS[productId];
+  const claimed = await redis('SET', `order:${orderId}`, 'claiming', 'NX', 'EX', '120');
+  if (!claimed) {
+    console.log(`[Stock] Order ${orderId} already handled`);
+    return { status: 'duplicate' };
+  }
+
+  const key = email ? await redis('LPOP', stockKey(productId)) : null;
+  if (key) {
+    await deliver(orderId, productId, email, method, key);
+    console.log(`[Stock] Delivered ${product.name} for order ${orderId}`);
+    return { status: 'delivered' };
+  }
+
+  const reason = email ? 'out of stock' : 'no customer email';
+  const backorder = { order: orderId, product: productId, email: email || null, method, reason, date: new Date().toISOString() };
+  await redis('SET', `order:${orderId}`, JSON.stringify(backorder));
+  await redis('HSET', 'backorders', orderId, JSON.stringify(backorder));
+  if (email) {
+    await sendEmail(email, `Order received — ${product.title}`, pendingEmailHtml(product.name));
+  }
+  await alertOwner(`Paid order waiting for a key: ${product.name}`, `Order ${orderId} (${method}) for ${product.name} was paid but no key was sent: ${reason}. Customer: ${email || 'unknown'}.`);
+  console.error(`[Stock] Order ${orderId} paid but not delivered: ${reason}`);
+  return { status: 'backordered', reason };
+}
+
+async function addStock(productId, keys) {
+  const existing = new Set(await redis('LRANGE', stockKey(productId), '0', '-1'));
+  const fresh = [...new Set(keys.map((k) => k.trim()).filter(Boolean))].filter((k) => !existing.has(k));
+  if (fresh.length) await redis('RPUSH', stockKey(productId), ...fresh);
+
+  let fulfilled = 0;
+  const flat = (await redis('HGETALL', 'backorders')) || [];
+  for (let i = 0; i < flat.length; i += 2) {
+    const waiting = JSON.parse(flat[i + 1]);
+    if (waiting.product !== productId || !waiting.email) continue;
+    const key = await redis('LPOP', stockKey(productId));
+    if (!key) break;
+    await deliver(waiting.order, productId, waiting.email, waiting.method, key);
+    await redis('HDEL', 'backorders', waiting.order);
+    fulfilled++;
+  }
+  return { added: fresh.length, skipped: keys.length - fresh.length, fulfilled };
+}
+
+async function overview() {
+  const ids = Object.keys(PRODUCTS);
+  const counts = await Promise.all(ids.map(stockCount));
+  const stock = {};
+  ids.forEach((id, i) => { stock[id] = { name: PRODUCTS[id].name, count: counts[i] }; });
+  const flat = (await redis('HGETALL', 'backorders')) || [];
+  const backorders = [];
+  for (let i = 0; i < flat.length; i += 2) backorders.push(JSON.parse(flat[i + 1]));
+  const sold = ((await redis('LRANGE', 'sold', '0', '24')) || []).map((s) => JSON.parse(s));
+  return { stock, backorders, sold };
+}
+
+module.exports = {
+  PRODUCTS, sendEmail, keyEmailHtml, redis, redisConfig, stockCount, fulfillOrder, addStock, overview,
+};
