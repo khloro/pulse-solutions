@@ -12,11 +12,11 @@ const DURATIONS = {
 };
 
 const CATALOG = {
-  robrun:       { title: 'Rob Run',           prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
-  disconnect:   { title: 'Disconnect Cheat',  prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
-  rustinternal: { title: 'Rust Internal',     prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
-  hwid:         { title: 'HWID Spoofer',      prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
-  fortnite:     { title: 'Fortnite External', prices: { '1day': 5.99, '7day': 12.99, '30day': 29.99, 'lifetime': 59.99 } },
+  robrun:       { level: 2, title: 'Rob Run',           prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
+  disconnect:   { level: 3, title: 'Disconnect Cheat',  prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
+  rustinternal: { level: 4, title: 'Rust Internal',     prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
+  hwid:         { level: 5, title: 'HWID Spoofer',      prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
+  fortnite:     { level: 6, title: 'Fortnite External', prices: { '1day': 5.99, '7day': 12.99, '30day': 29.99, 'lifetime': 59.99 } },
 };
 
 const PRODUCTS = {};
@@ -28,6 +28,8 @@ for (const [prefix, item] of Object.entries(CATALOG)) {
       title: item.title,
       duration: d.label,
       days: d.days,
+      level: item.level,
+      licenseDays: durationKey === 'lifetime' ? 3650 : d.days,
       name: `${item.title} - ${d.label}`,
     };
   }
@@ -138,6 +140,7 @@ async function deliver(orderId, productId, email, method, key) {
   if (email) {
     await sendEmail(email, `Your Pulse Solutions License Key — ${product.title}`, keyEmailHtml(product.name, key, product.duration));
   }
+  if (autoKeysEnabled()) return record;
   const left = await stockCount(productId);
   if (left <= 2) {
     await alertOwner(`Low stock: ${product.name}`, `${product.name} has ${left} key(s) left in stock.`);
@@ -146,6 +149,43 @@ async function deliver(orderId, productId, email, method, key) {
 }
 
 // One paid order gets at most one key, however many times the payment provider repeats its webhook.
+// With a KeyAuth Seller API key set, every order gets a freshly generated license and stock is only a fallback.
+function sellerKey() {
+  const key = (process.env.KEYAUTH_SELLER_KEY || '').trim();
+  return /^[a-f0-9]{32}$/i.test(key) ? key : null;
+}
+
+function autoKeysEnabled() {
+  return Boolean(sellerKey());
+}
+
+async function generateKey(productId) {
+  const seller = sellerKey();
+  if (!seller) return null;
+  const product = PRODUCTS[productId];
+  const query = new URLSearchParams({
+    sellerkey: seller,
+    type: 'add',
+    format: 'json',
+    expiry: String(product.licenseDays),
+    mask: '******-******-******-******-******-******',
+    level: String(product.level),
+    amount: '1',
+    note: product.name,
+  });
+  try {
+    const base = process.env.KEYAUTH_SELLER_URL || 'https://keyauth.win/api/seller/';
+    const resp = await fetch(`${base}?${query}`, { signal: AbortSignal.timeout(8000) });
+    const data = await resp.json();
+    const key = typeof data.key === 'string' ? data.key.trim() : '';
+    if (data.success && key) return key;
+    console.error('[KeyAuth] Key generation refused:', data.message || resp.status);
+  } catch (err) {
+    console.error('[KeyAuth] Key generation failed:', err.message);
+  }
+  return null;
+}
+
 async function fulfillOrder(orderId, productId, email, method) {
   const product = PRODUCTS[productId];
   const claimed = await redis('SET', `order:${orderId}`, 'claiming', 'NX', 'EX', '120');
@@ -154,7 +194,7 @@ async function fulfillOrder(orderId, productId, email, method) {
     return { status: 'duplicate' };
   }
 
-  const key = email ? await redis('LPOP', stockKey(productId)) : null;
+  const key = email ? (await generateKey(productId)) || (await redis('LPOP', stockKey(productId))) : null;
   if (key) {
     await deliver(orderId, productId, email, method, key);
     console.log(`[Stock] Delivered ${product.name} for order ${orderId}`);
@@ -205,5 +245,6 @@ async function overview() {
 }
 
 module.exports = {
+  autoKeysEnabled,
   PRODUCTS, sendEmail, keyEmailHtml, redis, redisConfig, stockCount, fulfillOrder, addStock, overview,
 };

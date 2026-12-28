@@ -1,5 +1,5 @@
 const https = require('https');
-const { PRODUCTS, sendEmail, keyEmailHtml, stockCount } = require('./_lib');
+const { PRODUCTS, sendEmail, keyEmailHtml, stockCount, autoKeysEnabled } = require('./_lib');
 
 const EMAIL_PATTERN = /^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/;
 
@@ -125,7 +125,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ key, product: product.name, expiry: `${expiry} day(s)` });
     }
 
-    if (payment_method === 'crypto' || payment_method === 'card' || payment_method === 'paypal') {
+    if (!autoKeysEnabled() && (payment_method === 'crypto' || payment_method === 'card' || payment_method === 'paypal')) {
       let inStock;
       try {
         inStock = await stockCount(product_id);
