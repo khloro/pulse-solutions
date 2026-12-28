@@ -59,8 +59,6 @@ function nowPaymentsInvoice(apiKey, product, productId) {
 function stripeCheckout(secretKey, product, productId) {
   return new Promise((resolve, reject) => {
     const params = new URLSearchParams({
-      'payment_method_types[0]': 'card',
-      'payment_method_types[1]': 'paypal',
       'line_items[0][price_data][currency]': 'usd',
       'line_items[0][price_data][product_data][name]': product.name,
       'line_items[0][price_data][unit_amount]': String(Math.round(product.price * 100)),
