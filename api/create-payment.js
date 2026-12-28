@@ -1,22 +1,37 @@
 const https = require('https');
 
 const PRODUCTS = {
-  'fivem-1day':       { price: 4.99,  name: 'FiveM External - 1 Day' },
-  'fivem-7day':       { price: 9.99,  name: 'FiveM External - 7 Days' },
-  'fivem-30day':      { price: 24.99, name: 'FiveM External - 30 Days' },
-  'fivem-lifetime':   { price: 49.99, name: 'FiveM External - Lifetime' },
-  'rust-1day':        { price: 3.99,  name: 'Rust External - 1 Day' },
-  'rust-7day':        { price: 7.99,  name: 'Rust External - 7 Days' },
-  'rust-30day':       { price: 19.99, name: 'Rust External - 30 Days' },
-  'rust-lifetime':    { price: 39.99, name: 'Rust External - Lifetime' },
-  'fortnite-1day':    { price: 5.99,  name: 'Fortnite External - 1 Day' },
-  'fortnite-7day':    { price: 12.99, name: 'Fortnite External - 7 Days' },
-  'fortnite-30day':   { price: 29.99, name: 'Fortnite External - 30 Days' },
-  'fortnite-lifetime':{ price: 59.99, name: 'Fortnite External - Lifetime' },
-  'gtav-1day':        { price: 5.99,  name: 'GTA V Internal - 1 Day' },
-  'gtav-7day':        { price: 14.99, name: 'GTA V Internal - 7 Days' },
-  'gtav-30day':       { price: 34.99, name: 'GTA V Internal - 30 Days' },
-  'gtav-lifetime':    { price: 69.99, name: 'GTA V Internal - Lifetime' },
+  // Rob Run
+  'robrun-1day':          { price: 4.99,   name: 'Rob Run - 1 Day' },
+  'robrun-3day':          { price: 9.99,   name: 'Rob Run - 3 Days' },
+  'robrun-7day':          { price: 17.99,  name: 'Rob Run - 7 Days' },
+  'robrun-30day':         { price: 34.99,  name: 'Rob Run - 30 Days' },
+  'robrun-lifetime':      { price: 119.00, name: 'Rob Run - Lifetime' },
+  // Disconnect Cheat (Rust External)
+  'disconnect-1day':      { price: 7.99,   name: 'Disconnect Cheat - 1 Day' },
+  'disconnect-3day':      { price: 15.99,  name: 'Disconnect Cheat - 3 Days' },
+  'disconnect-7day':      { price: 29.99,  name: 'Disconnect Cheat - 7 Days' },
+  'disconnect-30day':     { price: 59.99,  name: 'Disconnect Cheat - 30 Days' },
+  'disconnect-lifetime':  { price: 299.00, name: 'Disconnect Cheat - Lifetime' },
+  // Rust Internal
+  'rustinternal-1day':    { price: 8.99,   name: 'Rust Internal - 1 Day' },
+  'rustinternal-3day':    { price: 17.99,  name: 'Rust Internal - 3 Days' },
+  'rustinternal-7day':    { price: 34.99,  name: 'Rust Internal - 7 Days' },
+  'rustinternal-30day':   { price: 64.99,  name: 'Rust Internal - 30 Days' },
+  'rustinternal-90day':   { price: 119.99, name: 'Rust Internal - 90 Days' },
+  // HWID Spoofer
+  'hwid-1day':            { price: 2.99,   name: 'HWID Spoofer - 1 Day' },
+  'hwid-3day':            { price: 7.99,   name: 'HWID Spoofer - 3 Days' },
+  'hwid-7day':            { price: 14.99,  name: 'HWID Spoofer - 7 Days' },
+  'hwid-15day':           { price: 24.99,  name: 'HWID Spoofer - 15 Days' },
+  'hwid-30day':           { price: 44.99,  name: 'HWID Spoofer - 30 Days' },
+  'hwid-90day':           { price: 99.99,  name: 'HWID Spoofer - 90 Days' },
+  'hwid-1year':           { price: 199.99, name: 'HWID Spoofer - 1 Year' },
+  // Fortnite External
+  'fortnite-1day':        { price: 5.99,   name: 'Fortnite External - 1 Day' },
+  'fortnite-7day':        { price: 12.99,  name: 'Fortnite External - 7 Days' },
+  'fortnite-30day':       { price: 29.99,  name: 'Fortnite External - 30 Days' },
+  'fortnite-lifetime':    { price: 59.99,  name: 'Fortnite External - Lifetime' },
 };
 
 function nowPaymentsInvoice(apiKey, product, productId) {

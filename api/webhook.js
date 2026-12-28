@@ -23,22 +23,37 @@ function keyauthRequest(params) {
 }
 
 const PRODUCT_MAP = {
-  'fivem-1day':       { expiry: 1,   level: 1, name: 'FiveM External',    duration: '1 Day' },
-  'fivem-7day':       { expiry: 7,   level: 1, name: 'FiveM External',    duration: '7 Days' },
-  'fivem-30day':      { expiry: 30,  level: 1, name: 'FiveM External',    duration: '30 Days' },
-  'fivem-lifetime':   { expiry: 365, level: 1, name: 'FiveM External',    duration: 'Lifetime' },
-  'rust-1day':        { expiry: 1,   level: 2, name: 'Rust External',     duration: '1 Day' },
-  'rust-7day':        { expiry: 7,   level: 2, name: 'Rust External',     duration: '7 Days' },
-  'rust-30day':       { expiry: 30,  level: 2, name: 'Rust External',     duration: '30 Days' },
-  'rust-lifetime':    { expiry: 365, level: 2, name: 'Rust External',     duration: 'Lifetime' },
-  'fortnite-1day':    { expiry: 1,   level: 3, name: 'Fortnite External', duration: '1 Day' },
-  'fortnite-7day':    { expiry: 7,   level: 3, name: 'Fortnite External', duration: '7 Days' },
-  'fortnite-30day':   { expiry: 30,  level: 3, name: 'Fortnite External', duration: '30 Days' },
-  'fortnite-lifetime':{ expiry: 365, level: 3, name: 'Fortnite External', duration: 'Lifetime' },
-  'gtav-1day':        { expiry: 1,   level: 4, name: 'GTA V Internal',    duration: '1 Day' },
-  'gtav-7day':        { expiry: 7,   level: 4, name: 'GTA V Internal',    duration: '7 Days' },
-  'gtav-30day':       { expiry: 30,  level: 4, name: 'GTA V Internal',    duration: '30 Days' },
-  'gtav-lifetime':    { expiry: 365, level: 4, name: 'GTA V Internal',    duration: 'Lifetime' },
+  // Rob Run
+  'robrun-1day':          { expiry: 1,   level: 1, name: 'Rob Run',           duration: '1 Day' },
+  'robrun-3day':          { expiry: 3,   level: 1, name: 'Rob Run',           duration: '3 Days' },
+  'robrun-7day':          { expiry: 7,   level: 1, name: 'Rob Run',           duration: '7 Days' },
+  'robrun-30day':         { expiry: 30,  level: 1, name: 'Rob Run',           duration: '30 Days' },
+  'robrun-lifetime':      { expiry: 365, level: 1, name: 'Rob Run',           duration: 'Lifetime' },
+  // Disconnect Cheat (Rust External)
+  'disconnect-1day':      { expiry: 1,   level: 2, name: 'Disconnect Cheat',  duration: '1 Day' },
+  'disconnect-3day':      { expiry: 3,   level: 2, name: 'Disconnect Cheat',  duration: '3 Days' },
+  'disconnect-7day':      { expiry: 7,   level: 2, name: 'Disconnect Cheat',  duration: '7 Days' },
+  'disconnect-30day':     { expiry: 30,  level: 2, name: 'Disconnect Cheat',  duration: '30 Days' },
+  'disconnect-lifetime':  { expiry: 365, level: 2, name: 'Disconnect Cheat',  duration: 'Lifetime' },
+  // Rust Internal
+  'rustinternal-1day':    { expiry: 1,   level: 3, name: 'Rust Internal',     duration: '1 Day' },
+  'rustinternal-3day':    { expiry: 3,   level: 3, name: 'Rust Internal',     duration: '3 Days' },
+  'rustinternal-7day':    { expiry: 7,   level: 3, name: 'Rust Internal',     duration: '7 Days' },
+  'rustinternal-30day':   { expiry: 30,  level: 3, name: 'Rust Internal',     duration: '30 Days' },
+  'rustinternal-90day':   { expiry: 90,  level: 3, name: 'Rust Internal',     duration: '90 Days' },
+  // HWID Spoofer
+  'hwid-1day':            { expiry: 1,   level: 4, name: 'HWID Spoofer',      duration: '1 Day' },
+  'hwid-3day':            { expiry: 3,   level: 4, name: 'HWID Spoofer',      duration: '3 Days' },
+  'hwid-7day':            { expiry: 7,   level: 4, name: 'HWID Spoofer',      duration: '7 Days' },
+  'hwid-15day':           { expiry: 15,  level: 4, name: 'HWID Spoofer',      duration: '15 Days' },
+  'hwid-30day':           { expiry: 30,  level: 4, name: 'HWID Spoofer',      duration: '30 Days' },
+  'hwid-90day':           { expiry: 90,  level: 4, name: 'HWID Spoofer',      duration: '90 Days' },
+  'hwid-1year':           { expiry: 365, level: 4, name: 'HWID Spoofer',      duration: '1 Year' },
+  // Fortnite External
+  'fortnite-1day':        { expiry: 1,   level: 5, name: 'Fortnite External', duration: '1 Day' },
+  'fortnite-7day':        { expiry: 7,   level: 5, name: 'Fortnite External', duration: '7 Days' },
+  'fortnite-30day':       { expiry: 30,  level: 5, name: 'Fortnite External', duration: '30 Days' },
+  'fortnite-lifetime':    { expiry: 365, level: 5, name: 'Fortnite External', duration: 'Lifetime' },
 };
 
 function verifyNowPayments(body, ipnSecret) {
