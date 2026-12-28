@@ -12,12 +12,12 @@ const DURATIONS = {
 };
 
 const CATALOG = {
-  robrun:       { level: 2, title: 'Rob Run',           prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
-  sixm:         { level: 7, title: '6M',                download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
-  disconnect:   { level: 3, title: 'Disconnect Cheat',  prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
-  rustinternal: { level: 4, title: 'Rust Internal',     prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
-  hwid:         { level: 5, title: 'HWID Spoofer',      prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
-  fortnite:     { level: 6, title: 'Fortnite External', prices: { '1day': 5.99, '7day': 12.99, '30day': 29.99, 'lifetime': 59.99 } },
+  robrun:       { level: 2, title: 'Rob Run',           keyPrefix: 'ROB',  prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
+  sixm:         { level: 7, title: 'GTA',               keyPrefix: 'GTA',  download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
+  disconnect:   { level: 3, title: 'Disconnect Cheat',  keyPrefix: 'DISC', prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
+  rustinternal: { level: 4, title: 'Rust Internal',     keyPrefix: 'RUST', prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
+  hwid:         { level: 5, title: 'HWID Spoofer',      keyPrefix: 'HWID', prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
+  fortnite:     { level: 6, title: 'Fortnite External', keyPrefix: 'FORT', prices: { '1day': 5.99, '7day': 12.99, '30day': 29.99, 'lifetime': 59.99 } },
 };
 
 const PRODUCTS = {};
@@ -32,6 +32,8 @@ for (const [prefix, item] of Object.entries(CATALOG)) {
       level: item.level,
       licenseDays: durationKey === 'lifetime' ? 3650 : d.days,
       download: item.download || null,
+      keyPrefix: item.keyPrefix || 'PULSE',
+      mask: `${item.keyPrefix || 'PULSE'}-******-******-******-******`,
       name: `${item.title} - ${d.label}`,
     };
   }
@@ -180,7 +182,7 @@ async function generateKey(productId) {
     type: 'add',
     format: 'json',
     expiry: String(product.licenseDays),
-    mask: '******-******-******-******-******-******',
+    mask: product.mask,
     level: String(product.level),
     amount: '1',
     note: product.name,

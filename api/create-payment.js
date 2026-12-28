@@ -139,7 +139,7 @@ module.exports = async function handler(req, res) {
       } else {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const seg = () => Array.from({length: 5}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-        key = `PULSE-${seg()}-${seg()}-${seg()}`;
+        key = `${product.keyPrefix}-${seg()}-${seg()}-${seg()}`;
         console.log(`[Coupon] Placeholder key generated for ${product.name} (${code})`);
       }
 
