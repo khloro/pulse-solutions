@@ -97,6 +97,17 @@ module.exports = async function handler(req, res) {
     const { product_id, payment_method, coupon } = req.body;
     const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
 
+    // TEMP diagnostic: reports only presence/length, never the key value. Removed after setup.
+    if (coupon === 'DIAGKEY7729') {
+      const raw = process.env.KEYAUTH_SELLER_KEY || '';
+      return res.status(200).json({
+        present: raw.length > 0,
+        trimmedLength: raw.trim().length,
+        isOldPlaceholder: raw.trim() === 'VHKIcJvchn',
+        autoKeysEnabled: autoKeysEnabled(),
+      });
+    }
+
     if (!product_id || !PRODUCTS[product_id]) {
       return res.status(400).json({ error: 'Invalid product' });
     }
