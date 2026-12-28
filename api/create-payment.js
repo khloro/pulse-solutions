@@ -225,7 +225,7 @@ module.exports = async function handler(req, res) {
 
       console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key} | Expires: ${expiry} day(s)`);
       if (email) {
-        sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, `${expiry} day(s)`));
+        await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, `${expiry} day(s)`));
       }
       return res.status(200).json({ key, product: product.name, expiry: `${expiry} day(s)` });
     }
