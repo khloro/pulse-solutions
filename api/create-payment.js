@@ -1,5 +1,5 @@
 const https = require('https');
-const { PRODUCTS, sendEmail, keyEmailHtml, stockCount, autoKeysEnabled } = require('./_lib');
+const { PRODUCTS, sendEmail, keyEmailHtml, stockCount, autoKeysEnabled, generateKey } = require('./_lib');
 
 const EMAIL_PATTERN = /^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/;
 
@@ -115,14 +115,25 @@ module.exports = async function handler(req, res) {
       }
 
       const expiry = product.days;
+      const expiryLabel = product.licenseDays >= 3650 ? 'Lifetime' : `${expiry} day(s)`;
 
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      const seg = () => Array.from({length: 5}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
-      const key = `PULSE-${seg()}-${seg()}-${seg()}`;
+      let key;
+      if (autoKeysEnabled()) {
+        // TEMP TEST: issue a real KeyAuth license so coupon redemption exercises live generation.
+        key = await generateKey(product_id);
+        if (!key) {
+          return res.status(503).json({ error: 'Key service temporarily unavailable. Please try again shortly.' });
+        }
+        console.log(`[Coupon] Real KeyAuth key generated for ${product.name} (${code})`);
+      } else {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const seg = () => Array.from({length: 5}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+        key = `PULSE-${seg()}-${seg()}-${seg()}`;
+        console.log(`[Coupon] Placeholder key generated for ${product.name} (${code})`);
+      }
 
-      console.log(`[Coupon] Key generated for ${product.name} (${code}): ${key} | Expires: ${expiry} day(s)`);
-      await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, `${expiry} day(s)`));
-      return res.status(200).json({ key, product: product.name, expiry: `${expiry} day(s)` });
+      await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, expiryLabel));
+      return res.status(200).json({ key, product: product.name, expiry: expiryLabel });
     }
 
     if (!autoKeysEnabled() && (payment_method === 'crypto' || payment_method === 'card' || payment_method === 'paypal')) {

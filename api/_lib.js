@@ -245,6 +245,6 @@ async function overview() {
 }
 
 module.exports = {
-  autoKeysEnabled,
+  autoKeysEnabled, generateKey,
   PRODUCTS, sendEmail, keyEmailHtml, redis, redisConfig, stockCount, fulfillOrder, addStock, overview,
 };
