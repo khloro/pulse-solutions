@@ -13,7 +13,7 @@ const DURATIONS = {
 
 const CATALOG = {
   robrun:       { level: 2, title: 'Rob Run',           keyPrefix: 'ROB',  prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
-  sixm:         { level: 7, title: '6M',                keyPrefix: '6M',   download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
+  sixm:         { level: 7, title: 'Leonida Online',   keyPrefix: 'PulsIV', download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.00 } },
   disconnect:   { level: 3, title: 'Disconnect Cheat',  keyPrefix: 'DISC', prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
   rustinternal: { level: 4, title: 'Rust Internal',     keyPrefix: 'RUST', prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
   hwid:         { level: 5, title: 'HWID Spoofer',      keyPrefix: 'HWID', prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
