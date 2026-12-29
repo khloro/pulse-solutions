@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b0b11">
+  <title>Customer dashboard | Pulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="dashboard">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><img src="images/logo.png" alt=""><span>pulse <em>solutions</em></span></a>
+      <p class="nav-label">CUSTOMER DASHBOARD</p>
+      <nav aria-label="Customer dashboard">
+        <button class="nav-item active" type="button" data-panel="overview" aria-current="page"><span>◫</span> Overview</button>
+        <button class="nav-item" type="button" data-panel="orders"><span>▤</span> Orders</button>
+        <button class="nav-item" type="button" data-panel="keys"><span>◇</span> My keys</button>
+        <button class="nav-item" type="button" data-panel="account"><span>◎</span> Account</button>
+      </nav>
+      <div class="sidebar-bottom"><a href="index.html#catalog">← Back to store</a><a href="https://discord.com/channels/1076746383421358140/1512689339942047834">↗ Get support</a></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><span class="breadcrumb">PULSE <span>/</span> <strong id="breadcrumb">OVERVIEW</strong></span><a class="support-link" href="https://discord.com/channels/1076746383421358140/1512689339942047834">Need help? <span>↗</span></a></header>
+      <div class="content">
+        <div class="preview-note"><span>◉</span><div><strong>Dashboard preview</strong><p>Customer accounts, orders and keys aren’t connected yet.</p></div></div>
+        <section data-view="overview">
+          <div class="page-heading"><div><span class="eyebrow">YOUR PULSE ACCOUNT</span><h1>Welcome to Pulse<span>.</span></h1><p>Your orders, keys and support, all in one place.</p></div><a class="button primary" href="index.html#catalog">Browse the store <span>↗</span></a></div>
+          <div class="summary-grid">
+            <button class="summary-card" type="button" data-go="orders"><span class="card-icon">▤</span><span class="summary-copy"><small>YOUR ORDERS</small><strong>Orders</strong><span>View your purchase history</span></span><b>↗</b></button>
+            <button class="summary-card" type="button" data-go="keys"><span class="card-icon">◇</span><span class="summary-copy"><small>YOUR ACCESS</small><strong>My keys</strong><span>Find your product keys</span></span><b>↗</b></button>
+            <a class="summary-card" href="https://discord.com/channels/1076746383421358140/1512689339942047834"><span class="card-icon">✳</span><span class="summary-copy"><small>NEED A HAND?</small><strong>Pulse support</strong><span>Get help from our team</span></span><b>↗</b></a>
+          </div>
+          <div class="section-title"><div><h2>Recent orders</h2><p>Your latest purchases will appear here.</p></div><button class="text-button" type="button" data-go="orders">View all orders →</button></div>
+          <div class="empty-state"><span class="empty-icon">▤</span><h3>Nothing here yet</h3><p>Once your account is connected, you’ll find your recent orders here.</p><a class="button secondary" href="index.html#catalog">Explore products ↗</a></div>
+          <div class="help-card"><span class="card-icon">✳</span><div><h3>Need a hand?</h3><p>Our support team is here to help with your order or setup.</p></div><a href="https://discord.com/channels/1076746383421358140/1512689339942047834">Contact support ↗</a></div>
+        </section>
+        <section data-view="orders" hidden><div class="page-heading"><div><span class="eyebrow">YOUR PURCHASES</span><h1>Orders<span>.</span></h1><p>Keep track of your purchases in one place.</p></div></div><div class="empty-state"><span class="empty-icon">▤</span><h3>Orders aren’t connected yet</h3><p>Your order history will appear here once the customer system is set up.</p><a class="button secondary" href="index.html#catalog">Browse the store ↗</a></div></section>
+        <section data-view="keys" hidden><div class="page-heading"><div><span class="eyebrow">YOUR ACCESS</span><h1>My keys<span>.</span></h1><p>Find your product keys and access details.</p></div></div><div class="empty-state"><span class="empty-icon">◇</span><h3>Keys aren’t connected yet</h3><p>Purchased keys will appear here once the customer system is set up.</p><a class="button secondary" href="https://discord.com/channels/1076746383421358140/1512689339942047834">Contact support ↗</a></div></section>
+        <section data-view="account" hidden><div class="page-heading"><div><span class="eyebrow">YOUR SETTINGS</span><h1>Account<span>.</span></h1><p>Manage your customer account.</p></div></div><div class="empty-state"><span class="empty-icon">◎</span><h3>Accounts aren’t connected yet</h3><p>Account details and settings will be available when sign-in is set up.</p><a class="button secondary" href="https://discord.com/channels/1076746383421358140/1512689339942047834">Contact support ↗</a></div></section>
+      </div>
+      <footer>© <span id="year"></span> Pulse Solutions <span>Built for your next session.</span></footer>
+    </main>
+  </div>
+  <script src="dashboard.js"></script>
+  <script src="customer-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="customer-auth.js"></script>
+</body>
+</html>

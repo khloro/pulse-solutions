@@ -1,0 +1,17 @@
+.r6-card .product-image { position: relative; background: #1a1029; }
+.r6-card .product-image img { filter: grayscale(.7) sepia(.22) hue-rotate(224deg) saturate(1.35) brightness(.72); }
+.r6-card .product-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(155deg,rgba(129,75,221,.25),transparent 50%,rgba(12,7,22,.8)); pointer-events:none; }
+.r6-card .r6-wordmark { position:absolute; right:12px; top:38px; z-index:1; color:rgba(202,170,255,.65); font-weight:900; font-style:italic; font-size:clamp(26px,3vw,43px); letter-spacing:-.06em; text-shadow:0 0 18px #6333b2; }
+.r6-card .product-tag { z-index:2; }
+.siege-gallery{display:flex;gap:10px;overflow-x:auto;padding:12px 0;margin-bottom:12px}.siege-gallery button{display:block;flex:0 0 150px}.siege-gallery img{width:150px;height:90px;object-fit:cover;border:1px solid #52426d;border-radius:9px;display:block}.siege-gallery img:hover{border-color:#b7a2ff}
+
+.r6-card .product-image img { filter: none; object-position: center 45%; }
+.r6-card .product-image::after { background: linear-gradient(180deg, transparent 55%, rgba(10,7,18,.45)); }
+/* Match the catalog artwork to Pulse's shared violet palette. */
+.product-card .product-image { background-color: #171024; }
+.product-card .product-image img { filter: none; }
+.product-card .product-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(109,65,167,.13), rgba(31,16,52,.08) 52%, rgba(9,7,15,.48)); pointer-events: none; }
+.product-card .product-tag { z-index: 2; }
+
+/* Keep the Siege cards in the same muted violet range as Rust and HWID. */
+.r6-card .product-image img { filter: saturate(.72) brightness(.87); }

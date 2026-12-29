@@ -1,0 +1,16 @@
+#why-pulse { position: relative; overflow: hidden; isolation: isolate; }
+#why-pulse::before { content: ""; position: absolute; z-index: -1; width: 34rem; height: 34rem; right: -12rem; top: -16rem; border-radius: 50%; background: radial-gradient(circle, rgba(154,111,255,.19), transparent 68%); animation: pulse-glow 9s ease-in-out infinite alternate; pointer-events: none; }
+#why-pulse .why-card { position: relative; overflow: hidden; border: 1px solid rgba(182,160,255,.17); background: linear-gradient(145deg, rgba(35,28,54,.86), rgba(13,12,20,.94)); transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease; }
+#why-pulse .why-card::after { content: ""; position: absolute; top: 0; left: 0; width: 42%; height: 1px; background: linear-gradient(90deg, transparent, #b19bff, transparent); opacity: .75; animation: pulse-sweep 6s ease-in-out infinite alternate; pointer-events: none; }
+#why-pulse .why-card:nth-child(2)::after { animation-delay: -1.5s; }
+#why-pulse .why-card:nth-child(3)::after { animation-delay: -3s; }
+#why-pulse .why-card:nth-child(4)::after { animation-delay: -4.5s; }
+#why-pulse .why-card:hover { transform: translateY(-5px); border-color: rgba(180,153,255,.6); box-shadow: 0 16px 40px rgba(92,54,160,.2); }
+#why-pulse .orbit { color: #c4b5ff; animation: pulse-float 4s ease-in-out infinite; }
+#why-pulse .why-card:nth-child(even) .orbit { animation-delay: -2s; }
+#why-pulse .trust-badge { transition: border-color .25s ease, background .25s ease; }
+#why-pulse .trust-badge:hover { border-color: rgba(184,164,255,.65); background: rgba(143,105,235,.13); }
+@keyframes pulse-float { 50% { transform: translateY(-5px); } }
+@keyframes pulse-sweep { to { transform: translateX(145%); } }
+@keyframes pulse-glow { to { transform: translate(-4rem, 5rem) scale(1.15); opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { #why-pulse::before, #why-pulse .why-card::after, #why-pulse .orbit { animation: none; } #why-pulse .why-card, #why-pulse .trust-badge { transition: none; } #why-pulse .why-card:hover { transform: none; } }

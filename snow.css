@@ -1,0 +1,47 @@
+/* A light, non-interactive snowfall that stays behind dialogs and navigation. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 10% 20%, rgba(239,232,255,.7) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 65% 65%, rgba(196,177,255,.65) 98%, transparent),
+    radial-gradient(1px 1px at 35% 80%, rgba(255,255,255,.65) 98%, transparent),
+    radial-gradient(2px 2px at 80% 32%, rgba(214,202,255,.55) 98%, transparent);
+  background-size: 230px 240px, 290px 320px, 170px 210px, 350px 270px;
+  animation: pulse-snowfall 28s linear infinite;
+}
+@keyframes pulse-snowfall {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 80px 480px, -80px 640px, 50px 420px, -40px 540px; }
+}
+.trust-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.trust-badges span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid rgba(177,155,255,.22); border-radius: 999px; background: rgba(159,126,255,.07); color: #d7d0ec; font-size: 11px; font-weight: 700; }
+.trust-badges i { color: #b6a4ff; font-style: normal; font-size: 14px; line-height: 1; }
+.brand img { border-radius: 50%; }
+/* The source artwork is already purple; avoid shifting it toward pink. */
+.product-card[data-game="rob run"] .product-image img,
+.product-card[data-game="rust"] .product-image img,
+.product-card[data-game="hwid"] .product-image img,
+.product-card[data-game="fortnite"] .product-image img { filter: none; }
+.product-card[data-game="fortnite"] { position: relative; min-height: 370px; background: #10101a; }
+.product-card[data-game="fortnite"] .product-image { height: 370px; }
+.product-card[data-game="fortnite"] .product-image img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.product-card[data-game="fortnite"] .product-image::after { inset: 0; background: linear-gradient(180deg, rgba(119,79,193,.14), transparent 45%, rgba(12,10,20,.95)); }
+.product-card[data-game="fortnite"] .product-body { position: absolute; z-index: 3; inset: auto 0 0; padding: 20px; background: linear-gradient(transparent, rgba(9,9,15,.96) 30%); }
+.product-card[data-game="fortnite"] .product-bottom { border: 0; padding: 8px 0 0; }
+.product-card[data-game="fortnite"] .product-support { display: none; }
+@media (max-width: 680px) {
+  .product-card[data-game="fortnite"] { min-height: 300px; }
+  .product-card[data-game="fortnite"] .product-image { height: 300px; }
+}
+.fortnite-details[hidden] { display: none; }
+.fortnite-details .duration-list { border: 0; padding: 0; margin: 22px 0; }
+.fortnite-gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 20px; }
+.fortnite-gallery button { padding: 0; overflow: hidden; border: 1px solid rgba(177,155,255,.24); border-radius: 8px; background: #12101b; cursor: zoom-in; }
+.fortnite-gallery img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+  body::after { animation: none; }
+}
