@@ -14,9 +14,9 @@ function nowPaymentsInvoice(apiKey, product, productId, customerEmail) {
       price_currency: 'usd',
       order_id: productId,
       order_description: customerEmail ? `${product.name}||${customerEmail}` : product.name,
-      ipn_callback_url: 'https://pulsesolutions.fyi/api/webhook',
-      success_url: 'https://pulsesolutions.fyi/?payment=success',
-      cancel_url: 'https://pulsesolutions.fyi/?payment=cancel',
+      ipn_callback_url: 'https://www.pulsesolutions.fyi/api/webhook',
+      success_url: 'https://www.pulsesolutions.fyi/?payment=success',
+      cancel_url: 'https://www.pulsesolutions.fyi/?payment=cancel',
     };
     const body = JSON.stringify(invoiceData);
 
@@ -53,8 +53,8 @@ function stripeCheckout(secretKey, product, productId, customerEmail) {
       'line_items[0][price_data][unit_amount]': String(Math.round(product.price * 100)),
       'line_items[0][quantity]': '1',
       'mode': 'payment',
-      'success_url': 'https://pulsesolutions.fyi/?payment=success',
-      'cancel_url': 'https://pulsesolutions.fyi/?payment=cancel',
+      'success_url': 'https://www.pulsesolutions.fyi/?payment=success',
+      'cancel_url': 'https://www.pulsesolutions.fyi/?payment=cancel',
       'metadata[product_id]': productId,
     });
     if (customerEmail) params.set('customer_email', customerEmail);
