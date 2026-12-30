@@ -1,58 +1,21 @@
-// Match the printed violet ink to the HWID cover, retaining opaque artwork.
-(() => {
-  const reference = new Image();
-  reference.src = 'images/hwid-pulse.png';
-
-  function sample(image) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.min(image.naturalWidth, 720);
-    canvas.height = Math.round(canvas.width * image.naturalHeight / image.naturalWidth);
-    const context = canvas.getContext('2d');
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const frame = context.getImageData(0, 0, canvas.width, canvas.height);
-    const bins = Array.from({length: 256}, () => [0, 0, 0, 0]);
-    const data = frame.data;
-    let total = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      const red = data[i], green = data[i+1], blue = data[i+2];
-      if (blue < red || red - green < 5 || blue - green < 12 || green > blue * .74) continue;
-      const bin = bins[blue];
-      bin[0]++; bin[1] += red; bin[2] += green; bin[3] += blue;
-      total++;
-    }
-    return {canvas, context, frame, bins, total};
-  }
-
-  async function match(image, target) {
-    await image.decode();
-    const source = sample(image);
-    if (!source.total || !target.total) return;
-    let rank = 0, cumulative = target.bins[0][0], level = 0;
-    const palette = source.bins.map(bin => {
-      const midpoint = (rank + bin[0] / 2) / source.total * target.total;
-      rank += bin[0];
-      while (level < 255 && cumulative < midpoint) cumulative += target.bins[++level][0];
-      const color = target.bins[level];
-      return color.slice(1).map(sum => sum / (color[0] || 1));
-    });
-    const data = source.frame.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const red = data[i], green = data[i+1], blue = data[i+2];
-      if (blue < red || red - green < 5 || blue - green < 12 || green > blue * .74) continue;
-      const color = palette[blue];
-      for (let channel = 0; channel < 3; channel++) data[i+channel] = color[channel];
-    }
-    source.context.putImageData(source.frame, 0, 0);
-    source.canvas.toBlob(blob => {
-      if (blob) image.src = URL.createObjectURL(blob);
-    });
-  }
-
-  reference.decode().then(() => {
-    const target = sample(reference);
-    for (const image of document.querySelectorAll('.game-card img')) {
-      if (/\/(hwid-pulse|6m-pulse)\.png$/.test(image.src)) continue;
-      match(image, target).catch(() => {});
-    }
-  }).catch(() => {});
-})();
+// Silhouettes in a normalized 240 x 320 frame keep the original artwork intact.
+const silhouettes = {
+ rust: '100,72 100,48 106,38 119,29 135,26 148,30 158,41 163,70 174,75 170,96 190,108 202,121 216,178 211,193 196,204 176,204 189,265 56,265 62,207 71,204 72,165 55,187 36,182 21,169 19,151 34,135 51,133 57,110 75,107 102,96',
+ 'rob run':'0,185 6,174 19,170 36,151 44,150 60,136 73,132 72,109 83,103 96,100 96,84 87,74 85,56 92,35 102,21 119,13 136,12 150,20 157,37 151,71 150,84 169,84 181,92 188,104 208,112 225,126 240,175 240,320 0,320',
+ wardogs:'0,220 41,172 49,173 69,161 87,157 71,141 92,136 93,125 74,117 70,102 74,82 88,66 108,56 129,55 136,50 147,53 160,78 155,111 161,118 150,119 163,145 181,141 191,146 191,155 207,163 226,182 240,232 240,270 213,300 223,320 10,320 26,286 0,284',
+ fortnite:'47,109 72,107 52,95 77,91 59,75 79,84 72,62 90,77 86,57 96,70 117,47 128,45 139,49 149,67 152,99 166,93 159,109 179,105 167,114 192,127 205,103 193,101 192,97 202,93 202,84 194,81 202,78 210,82 211,91 226,120 222,171 215,186 203,186 160,162 157,180 174,247 218,319 46,320 83,258 39,232 15,205 16,190 31,162 18,165 38,135 53,121'
+};
+for (const card of document.querySelectorAll('.game-card')) {
+ const outline = silhouettes[card.dataset.game];
+ if (!outline) continue;
+ const points = outline.split(' ').map(pair => {
+   const [x,y] = pair.split(',');
+   return (x/2.4)+'% '+(y/3.2)+'%';
+ });
+ const art = document.createElement('div');
+ art.className = 'cover-art';
+ const img = card.querySelector('img');
+ img.style.clipPath = 'polygon('+points.join(',')+')';
+ art.append(img);
+ card.prepend(art);
+}

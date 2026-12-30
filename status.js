@@ -1,13 +1,8 @@
 const products = [
-  { name: 'ARC Raiders Serenity Cheat', category: 'ARC Raiders', image: 'images/arc-raiders-pulse-v2.png', status: 'Testing' },
-  { name: 'Serenity Lite', category: 'Rainbow Six Siege', image: 'images/rainbow-six-pulse.png' },
-  { name: 'Serenity Cheat', category: 'Rainbow Six Siege', image: 'images/rainbow-six-pulse.png' },
-  { name: 'Unlock All', category: 'Rainbow Six Siege', image: 'images/rainbow-six-pulse.png' },
-  { name: 'Leonida Online VI', category: 'Coming soon', image: 'images/6m-pulse.png', status: 'Coming soon' },
-  { name: 'HWID Spoofer', category: 'HWID', image: 'images/hwid-pulse.png' },
-  { name: 'Rob Run Cheats', category: 'Rob Run', image: 'images/rob-run-pulse.png' },
+  { name: 'Wardogs External', category: 'Wardogs', image: 'images/wardogs-pulse.png', status: 'Not verified' },
+  { name: 'ROB RUN External', category: 'Rob Run', image: 'images/rob-run-pulse.png' },
   { name: 'Rust Internal', category: 'Rust', image: 'images/rust-pulse.png' },
-  { name: 'Disconnect Cheat', category: 'Rust External', image: 'images/rust-pulse.png' },
+  { name: 'Rust External', category: 'Rust External', image: 'images/rust-pulse.png' },
   { name: 'Fortnite External', category: 'Fortnite', image: 'images/fortnite-pulse-matched.png' }
 ];
 document.querySelector('#product-count').textContent = products.length + ' products';

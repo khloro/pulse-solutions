@@ -20,10 +20,10 @@ const CATALOG = {
   serenity:     { level: 10, title: 'Serenity Cheat (R6)',        keyPrefix: 'SER',    prices: { '1day': 3.99, '7day': 19.99, '30day': 39.99 } },
   serlite:      { level: 9,  title: 'Serenity Lite (R6)',         keyPrefix: 'SERL',   prices: { '1day': 2.99, '7day': 14.99, '30day': 29.99 } },
   r6unlock:     { level: 11, title: 'Rainbow Six Unlock All',     keyPrefix: 'R6U',    prices: { '3day': 6.99, '7day': 14.99, '30day': 29.99 } },
-  robrun:       { level: 2,  title: 'Rob Run Cheats',             keyPrefix: 'ROB',    prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 120.00 } },
+  robrun:       { level: 2,  title: 'ROB RUN External',             keyPrefix: 'ROB',    prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 119.99 } },
   rustinternal: { level: 4,  title: 'Rust Internal',              keyPrefix: 'RUST',   prices: { '1day': 8.99, '3day': 17.99, '7day': 34.99, '30day': 64.99, '90day': 119.99 } },
-  disconnect:   { level: 3,  title: 'Disconnect Cheat',           keyPrefix: 'DISC',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
-  fortnite:     { level: 6,  title: 'Fortnite Disconnect Cheat',  keyPrefix: 'FORT',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.00 } },
+  disconnect:   { level: 3,  title: 'Rust External',           keyPrefix: 'DISC',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.99 } },
+  fortnite:     { level: 6,  title: 'Fortnite External',  keyPrefix: 'FORT',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.99 } },
   hwid:         { level: 5,  title: 'HWID Spoofer',               keyPrefix: 'HWID',   prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
   sixm:         { level: 7,  title: 'Leonida Online VI',          keyPrefix: 'PulsIV', download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 120.00 } },
 };

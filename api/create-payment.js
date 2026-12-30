@@ -97,7 +97,7 @@ module.exports = async function handler(req, res) {
     const { product_id, payment_method, coupon } = req.body;
     const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
 
-    if (!product_id || !PRODUCTS[product_id]) {
+    if (!product_id || product_id === 'rustinternal-90day' || !PRODUCTS[product_id]) {
       return res.status(400).json({ error: 'Invalid product' });
     }
 

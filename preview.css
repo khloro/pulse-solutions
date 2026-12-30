@@ -1,0 +1,27 @@
+.esp-demo{min-width:0;container-type:inline-size;background:#12111d}
+.esp-demo .demo-caption,.esp-demo .demo-badge{display:none}
+.esp-demo .esp-title{font-size:18px}
+.esp-demo .esp-title small{font-size:11px}
+#esp-stage{height:414px;touch-action:pan-y;background:radial-gradient(ellipse at 50% 41%,#342753,transparent 58%),#0d0c16}
+#esp-stage:before{background:linear-gradient(#afa1ff0c 1px,transparent 1px),linear-gradient(90deg,#afa1ff0c 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(transparent,#000 40%,transparent 82%)}
+#demo-target{width:225px;height:300px;top:162px}
+#esp-stage .esp-box{inset:17px 38px 18px;box-shadow:0 0 12px #9472ff29}
+#esp-stage .health-track{inset:17px auto 18px 28px}
+#esp-stage .health-number{right:auto;left:23px;top:1px}
+#esp-stage .stage-ground{bottom:92px}
+#esp-stage .demo-controls{inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);background:#171524;border-top:1px solid #ffffff17;cursor:default}
+#esp-stage .demo-control{position:static;width:auto;padding:12px;border:0;border-radius:0;background:none;box-shadow:none}
+#esp-stage .demo-control+.demo-control{border-left:1px solid #ffffff15}
+#esp-stage .control-top{font-size:12px}
+#esp-stage .control-bottom{font-size:11px;border:0;margin:6px 0 0;padding:0}
+#esp-stage .color-input{width:34px;height:22px}
+#demo-close{background:#221c35;font-size:11px}
+@container(max-width:395px){
+#esp-stage{height:450px}
+#demo-target{top:194px}
+#esp-stage .demo-control{padding:10px 5px}
+#esp-stage .control-top{flex-direction:column;font-size:11px}
+#esp-stage .control-bottom{justify-content:center}
+#esp-stage .control-bottom label{display:none}
+#esp-stage .stage-ground{bottom:97px}
+}
