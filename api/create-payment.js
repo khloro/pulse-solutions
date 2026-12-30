@@ -3,6 +3,11 @@ const { PRODUCTS, sendEmail, keyEmailHtml, stockCount, autoKeysEnabled, generate
 
 const EMAIL_PATTERN = /^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/;
 
+// Coupon codes customers can enter at checkout. The KEY is the code they type
+// (matched case-insensitively); `discount` is the percent off (1-100).
+//   100  -> free: issues a non-functional placeholder key, never a real license.
+//   1-99 -> that percent off the real amount charged (Stripe / NOWPayments).
+// Add a code by adding a line here, e.g.  'SAVE20': { discount: 20 }
 const COUPONS = {
   'PULSE100': { discount: 100 },
 };
@@ -107,10 +112,20 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: 'Enter a valid email address. Your license key is sent there.' });
     }
 
-    if (payment_method === 'coupon' && coupon) {
-      const code = coupon.toUpperCase().trim();
-      const couponData = COUPONS[code];
-      if (!couponData || couponData.discount !== 100) {
+    // --- Coupon handling (applies to any payment method) ---
+    // `discount` in COUPONS is the percent off. 100% issues a free placeholder key;
+    // a partial discount reduces the real amount charged below.
+    let discountPct = 0;
+    if (coupon) {
+      const couponData = COUPONS[String(coupon).toUpperCase().trim()];
+      if (!couponData) {
+        return res.status(400).json({ error: 'Invalid or expired coupon code' });
+      }
+      discountPct = Math.max(0, Math.min(100, Number(couponData.discount) || 0));
+    }
+
+    if (payment_method === 'coupon' || discountPct >= 100) {
+      if (discountPct < 100) {
         return res.status(400).json({ error: 'Invalid or expired coupon code' });
       }
 
@@ -122,11 +137,20 @@ module.exports = async function handler(req, res) {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const seg = () => Array.from({length: 5}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
       const key = `${product.keyPrefix}-${seg()}-${seg()}-${seg()}`;
-      console.log(`[Coupon] Placeholder key generated for ${product.name} (${code})`);
+      console.log(`[Coupon] Placeholder key generated for ${product.name} (100% off)`);
 
       await sendEmail(email, `Your Pulse Solutions License Key — ${product.name}`, keyEmailHtml(product.name, key, expiryLabel, product.download));
       return res.status(200).json({ key, product: product.name, expiry: expiryLabel });
     }
+
+    // Apply a partial discount (if any) to the amount the customer is charged.
+    const discountedPrice = Math.round(product.price * (1 - discountPct / 100) * 100) / 100;
+    if (discountPct > 0 && discountedPrice < 0.50) {
+      return res.status(400).json({ error: "This coupon can't be applied to this item." });
+    }
+    const checkoutProduct = discountPct > 0
+      ? Object.assign({}, product, { price: discountedPrice, name: `${product.name} (${discountPct}% off)` })
+      : product;
 
     if (!autoKeysEnabled() && (payment_method === 'crypto' || payment_method === 'card' || payment_method === 'paypal')) {
       let inStock;
@@ -145,7 +169,7 @@ module.exports = async function handler(req, res) {
       const apiKey = process.env.NOWPAYMENTS_API_KEY;
       if (!apiKey) return res.status(500).json({ error: 'NOWPayments not configured' });
 
-      const invoice = await nowPaymentsInvoice(apiKey, product, product_id, email);
+      const invoice = await nowPaymentsInvoice(apiKey, checkoutProduct, product_id, email);
       if (invoice.invoice_url) {
         return res.status(200).json({ url: invoice.invoice_url });
       }
@@ -157,7 +181,7 @@ module.exports = async function handler(req, res) {
       const secretKey = process.env.STRIPE_SECRET_KEY;
       if (!secretKey) return res.status(500).json({ error: 'Stripe not configured' });
 
-      const session = await stripeCheckout(secretKey, product, product_id, email);
+      const session = await stripeCheckout(secretKey, checkoutProduct, product_id, email);
       if (session.url) {
         return res.status(200).json({ url: session.url });
       }

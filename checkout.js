@@ -65,6 +65,8 @@
     <p class="checkout-hint">Choose a duration above, enter your email, and pay. Your HWID-locked license is emailed instantly after payment clears.</p>
     <label for="checkout-email" style="display:block;color:#a3a0b4;font-size:11px;margin:0 0 6px">Email for delivery</label>
     <input id="checkout-email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" aria-label="Email for delivery">
+    <label for="checkout-coupon" style="display:block;color:#a3a0b4;font-size:11px;margin:12px 0 6px">Coupon code (optional)</label>
+    <input id="checkout-coupon" type="text" autocomplete="off" placeholder="Enter code" aria-label="Coupon code" style="text-transform:uppercase">
     <div class="checkout-actions">
       <button type="button" class="button button-primary" data-pay="crypto">Pay with Crypto</button>
       <button type="button" class="button button-quiet" data-pay="card">Card</button>
@@ -77,6 +79,7 @@
   if (note) note.before(box); else dialog.querySelector('.dialog-inner').append(box);
 
   const email = box.querySelector('#checkout-email');
+  const couponInput = box.querySelector('#checkout-coupon');
   const msg = box.querySelector('#checkout-msg');
   const buttons = [...box.querySelectorAll('[data-pay]')];
   let current = null;
@@ -114,7 +117,7 @@
       const resp = await fetch('/api/create-payment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product_id: productId, email: address, payment_method: method }),
+        body: JSON.stringify({ product_id: productId, email: address, payment_method: method, coupon: (couponInput.value || '').trim() || undefined }),
       });
       const data = await resp.json().catch(() => ({}));
       if (resp.ok && data.url) { window.location.href = data.url; return; }
