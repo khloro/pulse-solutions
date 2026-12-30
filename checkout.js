@@ -20,6 +20,7 @@
     'Rust External':             { prefix: 'disconnect',   radio: 'external-duration' },
     'Fortnite External':    { prefix: 'fortnite',     radio: 'fortnite-duration' },
     'HWID Spoofer':                 { prefix: 'hwid',         radio: 'hwid-duration' },
+    'Wardogs External':             { prefix: 'wardogs',      radio: 'wardogs-duration' },
   };
 
   // Turn a duration label ("1 day", "30 Days", "Lifetime", "1 year", "1 day $4.00")
