@@ -151,6 +151,57 @@ async function alertOwner(subject, text) {
   await sendEmail(owner, subject, shell('Store Alert', `<p style="color:#b8b5c5;margin:0 0 16px">${esc(text)}</p>`));
 }
 
+// Record a delivered order + key to the customer dashboard database (Supabase),
+// keyed by the buyer's email. Fully inert until SUPABASE_URL and
+// SUPABASE_SERVICE_ROLE_KEY are set, so it never affects key delivery or email.
+// Any failure here is logged and swallowed — it must never block fulfillment.
+async function recordToDashboard(orderId, product, email, key) {
+  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !serviceKey || !email || !key) return;
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    'Content-Type': 'application/json',
+  };
+  try {
+    const orderResp = await fetch(`${base}/rest/v1/customer_orders`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'return=representation' },
+      body: JSON.stringify({
+        email,
+        order_ref: orderId,
+        product_name: product.name,
+        status: 'delivered',
+        total_cents: Math.round(product.price * 100),
+        currency: 'USD',
+      }),
+    });
+    let dbOrderId = null;
+    if (orderResp.ok) {
+      const rows = await orderResp.json();
+      dbOrderId = Array.isArray(rows) && rows[0] ? rows[0].id : null;
+    } else if (orderResp.status !== 409) {
+      console.error('[Dashboard] order insert failed:', orderResp.status, await orderResp.text());
+    }
+    const keyResp = await fetch(`${base}/rest/v1/customer_keys`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        email,
+        order_id: dbOrderId,
+        product_name: product.name,
+        license_key: key,
+      }),
+    });
+    if (!keyResp.ok && keyResp.status !== 409) {
+      console.error('[Dashboard] key insert failed:', keyResp.status, await keyResp.text());
+    }
+  } catch (err) {
+    console.error('[Dashboard] record failed:', err.message);
+  }
+}
+
 async function deliver(orderId, productId, email, method, key) {
   const product = PRODUCTS[productId];
   const record = { order: orderId, product: productId, email: email || null, method, key, date: new Date().toISOString() };
@@ -158,6 +209,7 @@ async function deliver(orderId, productId, email, method, key) {
   await redis('LPUSH', 'sold', JSON.stringify(record));
   if (email) {
     await sendEmail(email, `Your Pulse Solutions License Key — ${product.title}`, keyEmailHtml(product.name, key, product.duration, product.download));
+    await recordToDashboard(orderId, product, email, key);
   }
   if (autoKeysEnabled()) return record;
   const left = await stockCount(productId);
