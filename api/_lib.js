@@ -25,7 +25,7 @@ const CATALOG = {
   disconnect:   { level: 3,  title: 'Rust External',           keyPrefix: 'DISC',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.99 } },
   fortnite:     { level: 6,  title: 'Fortnite External',  keyPrefix: 'FORT',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.99 } },
   hwid:         { level: 5,  title: 'HWID Spoofer',               keyPrefix: 'HWID',   prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
-  sixm:         { level: 7,  title: 'Leonida Online VI',          keyPrefix: 'PulsIV', download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 120.00 } },
+  sixm:         { level: 7,  title: 'Leonida Online VI',          keyPrefix: 'PulsIV', download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '7day': 5.00, '30day': 15.00 } },
   wardogs:      { level: 12, title: 'Wardogs External',          keyPrefix: 'WAR',    prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 129.99 } },
 };
 

@@ -21,6 +21,7 @@
     'Fortnite External':    { prefix: 'fortnite',     radio: 'fortnite-duration' },
     'HWID Spoofer':                 { prefix: 'hwid',         radio: 'hwid-duration' },
     'Wardogs External':             { prefix: 'wardogs',      radio: 'wardogs-duration' },
+    'Leonida Online VI':            { prefix: 'sixm',         radio: 'leonida-duration' },
   };
 
   // Turn a duration label ("1 day", "30 Days", "Lifetime", "1 year", "1 day $4.00")
