@@ -13,8 +13,8 @@ const DURATIONS = {
 
 // level = KeyAuth subscription level (each product must have its own so keys only
 // work on that product). Levels 2-7 already exist in KeyAuth; 8-11 (ARC + the
-// three Rainbow Six products) must be created in the KeyAuth dashboard before
-// those products can auto-deliver keys.
+// three Rainbow Six products) and 12 (Wardogs) must be created in the KeyAuth
+// dashboard before those products can auto-deliver keys.
 const CATALOG = {
   arc:          { level: 8,  title: 'ARC Raiders Serenity Cheat', keyPrefix: 'ARC',    prices: { '1day': 4.00, '7day': 20.00, '30day': 40.00 } },
   serenity:     { level: 10, title: 'Serenity Cheat (R6)',        keyPrefix: 'SER',    prices: { '1day': 3.99, '7day': 19.99, '30day': 39.99 } },
@@ -26,6 +26,7 @@ const CATALOG = {
   fortnite:     { level: 6,  title: 'Fortnite External',  keyPrefix: 'FORT',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.99 } },
   hwid:         { level: 5,  title: 'HWID Spoofer',               keyPrefix: 'HWID',   prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
   sixm:         { level: 7,  title: 'Leonida Online VI',          keyPrefix: 'PulsIV', download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 120.00 } },
+  wardogs:      { level: 12, title: 'Wardogs External',          keyPrefix: 'WAR',    prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 129.99 } },
 };
 
 const PRODUCTS = {};
