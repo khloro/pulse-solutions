@@ -2,10 +2,10 @@
   const card = document.querySelector('.product-card[data-game="fortnite"]');
   const dialog = document.querySelector('#product-dialog');
   if (!card || !dialog) return;
-  card.dataset.name = 'Fortnite Disconnect Cheat';
+  card.dataset.name = 'Fortnite External';
   card.dataset.price = '$7.99';
   card.dataset.summary = 'Configurable aim, player visuals, radar and item overlays for Fortnite.';
-  card.querySelector('h3').textContent = 'Fortnite Disconnect Cheat';
+  card.querySelector('h3').textContent = 'Fortnite External';
   card.querySelector('.price b').textContent = '$7.99';
 
   const panel = document.createElement('section');
@@ -24,7 +24,7 @@
       <label class="duration-option"><input type="radio" name="fortnite-duration" value="15.99"><span>3 days</span><b>$15.99</b></label>
       <label class="duration-option"><input type="radio" name="fortnite-duration" value="29.99"><span>7 days</span><b>$29.99</b></label>
       <label class="duration-option"><input type="radio" name="fortnite-duration" value="59.99"><span>30 days</span><b>$59.99</b></label>
-      <label class="duration-option"><input type="radio" name="fortnite-duration" value="299.00"><span>Lifetime · open a ticket</span><b>$299.00</b></label>
+      <label class="duration-option"><input type="radio" name="fortnite-duration" value="299.99"><span>Lifetime</span><b>$299.99</b></label>
       <div class="duration-selection">1 day selected · $7.99</div>
     </fieldset>
     <div class="info-box"><h3>Requirements</h3><div class="requirements-grid">

@@ -15,10 +15,10 @@
     'Serenity Cheat':               { prefix: 'serenity',     radio: 'serenity-duration' },
     'Serenity Lite':                { prefix: 'serlite',      radio: 'lite-duration' },
     'Rainbow Six Siege Unlock All': { prefix: 'r6unlock',     radio: 'r6-duration' },
-    'Rob Run Cheats':               { prefix: 'robrun',       radio: 'duration' },
+    'ROB RUN External':               { prefix: 'robrun',       radio: 'duration' },
     'Rust Internal':                { prefix: 'rustinternal', radio: 'rust-duration' },
-    'Disconnect Cheat':             { prefix: 'disconnect',   radio: 'external-duration' },
-    'Fortnite Disconnect Cheat':    { prefix: 'fortnite',     radio: 'fortnite-duration' },
+    'Rust External':             { prefix: 'disconnect',   radio: 'external-duration' },
+    'Fortnite External':    { prefix: 'fortnite',     radio: 'fortnite-duration' },
     'HWID Spoofer':                 { prefix: 'hwid',         radio: 'hwid-duration' },
   };
 
