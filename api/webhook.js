@@ -59,8 +59,14 @@ module.exports = async function handler(req, res) {
 
     // --- Stripe Webhook ---
     if (stripeSig) {
-      const stripeSecret = process.env.STRIPE_WEBHOOK_SECRET;
-      if (!stripeSecret) {
+      // Accept either the live or the test endpoint's signing secret, so both
+      // Stripe environments can deliver to this one URL. Set STRIPE_WEBHOOK_SECRET
+      // (live) and/or STRIPE_WEBHOOK_SECRET_TEST (sandbox) in the environment.
+      const stripeSecrets = [
+        process.env.STRIPE_WEBHOOK_SECRET,
+        process.env.STRIPE_WEBHOOK_SECRET_TEST,
+      ].filter(Boolean);
+      if (!stripeSecrets.length) {
         console.error('Missing STRIPE_WEBHOOK_SECRET');
         return res.status(500).json({ error: 'Server configuration error' });
       }
@@ -70,9 +76,11 @@ module.exports = async function handler(req, res) {
       const timestamp = elements.find(e => e.startsWith('t=')).substring(2);
       const receivedSig = elements.find(e => e.startsWith('v1=')).substring(3);
       const signedPayload = `${timestamp}.${payload}`;
-      const expectedSig = crypto.createHmac('sha256', stripeSecret).update(signedPayload).digest('hex');
+      const signatureOk = stripeSecrets.some(secret =>
+        crypto.createHmac('sha256', secret).update(signedPayload).digest('hex') === receivedSig
+      );
 
-      if (expectedSig !== receivedSig) {
+      if (!signatureOk) {
         return res.status(401).json({ error: 'Invalid Stripe signature' });
       }
 
