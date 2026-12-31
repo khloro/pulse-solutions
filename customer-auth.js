@@ -7,7 +7,7 @@
   const signIn = document.createElement('section');
   signIn.className = 'customer-signin';
   signIn.hidden = true;
-  signIn.innerHTML = '<span class="eyebrow">YOUR PULSE ACCOUNT</span><h1>Sign in<span>.</span></h1><p>Enter your email and we’ll send you a 6-digit sign-in code.</p><form class="signin-email"><label for="customer-email">Email address</label><input id="customer-email" type="email" autocomplete="email" required><button class="button primary" type="submit">Send code ↗</button><p class="customer-message" role="status" aria-live="polite"></p></form><form class="signin-code" hidden><label for="customer-code">Enter the 6-digit code from your email</label><input id="customer-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required><button class="button primary" type="submit">Verify &amp; sign in ↗</button><button class="button customer-restart" type="button">Use a different email</button><p class="customer-message" role="status" aria-live="polite"></p></form>';
+  signIn.innerHTML = '<span class="eyebrow">YOUR PULSE ACCOUNT</span><h1>Sign in<span>.</span></h1><p>Enter your email and we’ll send you a sign-in code.</p><form class="signin-email"><label for="customer-email">Email address</label><input id="customer-email" type="email" autocomplete="email" required><button class="button primary" type="submit">Send code ↗</button><p class="customer-message" role="status" aria-live="polite"></p></form><form class="signin-code" hidden><label for="customer-code">Enter the code from your email</label><input id="customer-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" required><button class="button primary" type="submit">Verify &amp; sign in ↗</button><button class="button customer-restart" type="button">Use a different email</button><p class="customer-message" role="status" aria-live="polite"></p></form>';
   content.prepend(signIn);
   const emailForm = signIn.querySelector('.signin-email');
   const codeForm = signIn.querySelector('.signin-code');
@@ -27,7 +27,7 @@
     pendingEmail = email;
     emailForm.hidden = true;
     codeForm.hidden = false;
-    codeForm.querySelector('.customer-message').textContent = `We sent a 6-digit code to ${email}. It expires shortly.`;
+    codeForm.querySelector('.customer-message').textContent = `We sent a code to ${email}. It expires shortly.`;
     codeForm.querySelector('input').focus();
     submit.disabled = false;
   });
@@ -35,7 +35,7 @@
     event.preventDefault();
     const submit = codeForm.querySelector('button[type="submit"]');
     const message = codeForm.querySelector('.customer-message');
-    const token = codeForm.querySelector('input').value.trim();
+    const token = codeForm.querySelector('input').value.replace(/\D/g, '');
     submit.disabled = true;
     const { error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: 'email' });
     if (error) {
