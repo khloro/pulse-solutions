@@ -7,17 +7,47 @@
   const signIn = document.createElement('section');
   signIn.className = 'customer-signin';
   signIn.hidden = true;
-  signIn.innerHTML = '<span class="eyebrow">YOUR PULSE ACCOUNT</span><h1>Sign in<span>.</span></h1><p>Enter your email and we’ll send you a sign-in link.</p><form><label for="customer-email">Email address</label><input id="customer-email" type="email" autocomplete="email" required><button class="button primary" type="submit">Send sign-in link ↗</button><p class="customer-message" role="status" aria-live="polite"></p></form>';
+  signIn.innerHTML = '<span class="eyebrow">YOUR PULSE ACCOUNT</span><h1>Sign in<span>.</span></h1><p>Enter your email and we’ll send you a 6-digit sign-in code.</p><form class="signin-email"><label for="customer-email">Email address</label><input id="customer-email" type="email" autocomplete="email" required><button class="button primary" type="submit">Send code ↗</button><p class="customer-message" role="status" aria-live="polite"></p></form><form class="signin-code" hidden><label for="customer-code">Enter the 6-digit code from your email</label><input id="customer-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required><button class="button primary" type="submit">Verify &amp; sign in ↗</button><button class="button customer-restart" type="button">Use a different email</button><p class="customer-message" role="status" aria-live="polite"></p></form>';
   content.prepend(signIn);
-  const form = signIn.querySelector('form');
-  form.addEventListener('submit', async event => {
+  const emailForm = signIn.querySelector('.signin-email');
+  const codeForm = signIn.querySelector('.signin-code');
+  let pendingEmail = '';
+  emailForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const submit = form.querySelector('button');
-    const message = form.querySelector('.customer-message');
+    const submit = emailForm.querySelector('button');
+    const message = emailForm.querySelector('.customer-message');
+    const email = emailForm.querySelector('input').value.trim();
     submit.disabled = true;
-    const { error } = await client.auth.signInWithOtp({ email: form.querySelector('input').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-    message.textContent = error ? 'Could not send the link. Please try again.' : 'Check your email for your sign-in link.';
+    const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (error) {
+      message.textContent = 'Could not send the code. Please wait a minute and try again.';
+      submit.disabled = false;
+      return;
+    }
+    pendingEmail = email;
+    emailForm.hidden = true;
+    codeForm.hidden = false;
+    codeForm.querySelector('.customer-message').textContent = `We sent a 6-digit code to ${email}. It expires shortly.`;
+    codeForm.querySelector('input').focus();
     submit.disabled = false;
+  });
+  codeForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = codeForm.querySelector('button[type="submit"]');
+    const message = codeForm.querySelector('.customer-message');
+    const token = codeForm.querySelector('input').value.trim();
+    submit.disabled = true;
+    const { error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: 'email' });
+    if (error) {
+      message.textContent = 'That code didn’t work — check it and try again, or request a new one.';
+      submit.disabled = false;
+    }
+  });
+  signIn.querySelector('.customer-restart').addEventListener('click', () => {
+    codeForm.hidden = true;
+    emailForm.hidden = false;
+    emailForm.querySelector('.customer-message').textContent = '';
+    emailForm.querySelector('input').focus();
   });
   const logout = document.createElement('button');
   logout.className = 'customer-logout'; logout.type = 'button'; logout.textContent = 'Sign out'; logout.hidden = true;
