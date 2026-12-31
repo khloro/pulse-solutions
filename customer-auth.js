@@ -72,6 +72,43 @@
     });
     empty.replaceChildren(list);
   };
+  // How long a key has left, in words, plus a colour class for styling.
+  const timeLeft = (expiresAt) => {
+    if (!expiresAt) return { text: 'No expiry', cls: 'none' };
+    const ms = new Date(expiresAt).getTime() - Date.now();
+    if (!(ms > 0)) return { text: 'Expired', cls: 'expired' };
+    const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
+    const s = (n) => (n === 1 ? '' : 's');
+    const text = d > 0 ? `${d} day${s(d)} ${h} hour${s(h)} left`
+      : h > 0 ? `${h} hour${s(h)} ${m} minute${s(m)} left`
+      : `${m} minute${s(m)} left`;
+    return { text, cls: ms < 3 * 86400000 ? 'soon' : 'ok' };
+  };
+  const tickKeys = () => {
+    document.querySelectorAll('.key-countdown[data-expires]').forEach(el => {
+      const r = timeLeft(el.dataset.expires || null);
+      el.textContent = r.text; el.className = `key-countdown ${r.cls}`;
+    });
+  };
+  let keyTimer = null;
+  const renderKeys = (view, rows) => {
+    const empty = view.querySelector('.empty-state');
+    if (keyTimer) { clearInterval(keyTimer); keyTimer = null; }
+    if (!rows.length) { empty.replaceChildren(); const title = document.createElement('h3'); title.textContent = 'No keys yet'; const message = document.createElement('p'); message.textContent = 'Your product keys will appear here after a purchase.'; empty.append(title, message); return; }
+    const list = document.createElement('div'); list.className = 'customer-list';
+    rows.forEach(row => {
+      const item = document.createElement('article'); item.className = 'customer-row key-row';
+      const head = document.createElement('div'); head.className = 'key-head';
+      const title = document.createElement('strong'); title.textContent = row.product_name;
+      const count = document.createElement('span'); count.className = 'key-countdown'; count.dataset.expires = row.expires_at || '';
+      const r = timeLeft(row.expires_at || null); count.textContent = r.text; count.classList.add(r.cls);
+      head.append(title, count);
+      const code = document.createElement('span'); code.className = 'key-code'; code.textContent = row.license_key;
+      item.append(head, code); list.append(item);
+    });
+    empty.replaceChildren(list);
+    keyTimer = setInterval(tickKeys, 30000);
+  };
   let generation = 0;
   async function update(session) {
     const current = ++generation;
@@ -83,10 +120,10 @@
     document.querySelector('[data-view="account"] .empty-state h3').textContent = 'Signed in';
     document.querySelector('[data-view="account"] .empty-state p').textContent = session.user.email || 'Customer account';
     try {
-      const [orders, keys] = await Promise.all([loadRows('customer_orders', 'product_name,status,total_cents,currency,created_at'), loadRows('customer_keys', 'product_name,license_key,created_at')]);
+      const [orders, keys] = await Promise.all([loadRows('customer_orders', 'product_name,status,total_cents,currency,created_at'), loadRows('customer_keys', 'product_name,license_key,expires_at,created_at')]);
       if (current !== generation) return;
       render(document.querySelector('[data-view="orders"]'), orders, 'orders');
-      render(document.querySelector('[data-view="keys"]'), keys, 'keys');
+      renderKeys(document.querySelector('[data-view="keys"]'), keys);
       const recent = document.querySelector('[data-view="overview"] .empty-state');
       recent.querySelector('h3').textContent = orders.length ? `${orders.length} order${orders.length === 1 ? '' : 's'}` : 'No orders yet';
       recent.querySelector('p').textContent = orders.length ? 'Open Orders to see your purchases.' : 'Your latest purchases will appear here.';

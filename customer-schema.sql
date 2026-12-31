@@ -23,8 +23,12 @@ create table if not exists public.customer_keys (
   order_id uuid references public.customer_orders(id) on delete set null,
   product_name text not null,
   license_key text not null,
+  expires_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+-- For databases created before expires_at existed, add it in place (safe to re-run).
+alter table public.customer_keys add column if not exists expires_at timestamptz;
 
 create index if not exists customer_orders_email_idx on public.customer_orders (lower(email));
 create index if not exists customer_keys_email_idx on public.customer_keys (lower(email));

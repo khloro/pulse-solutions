@@ -184,6 +184,11 @@ async function recordToDashboard(orderId, product, email, key) {
     } else if (orderResp.status !== 409) {
       console.error('[Dashboard] order insert failed:', orderResp.status, await orderResp.text());
     }
+    // Expiry shown on the customer dashboard. Measured from delivery (purchase) time.
+    // NOTE: KeyAuth keys actually start counting at first in-game activation, so for an
+    // unused purchased key this can read slightly early; refine later by reading KeyAuth's
+    // own expiry if exact-to-the-minute accuracy is needed.
+    const expiresAt = product.licenseDays ? new Date(Date.now() + product.licenseDays * 86400000).toISOString() : null;
     const keyResp = await fetch(`${base}/rest/v1/customer_keys`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'return=minimal' },
@@ -192,6 +197,7 @@ async function recordToDashboard(orderId, product, email, key) {
         order_id: dbOrderId,
         product_name: product.name,
         license_key: key,
+        expires_at: expiresAt,
       }),
     });
     if (!keyResp.ok && keyResp.status !== 409) {
