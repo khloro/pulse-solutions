@@ -67,3 +67,31 @@
 #game-grid [data-game="fortnite"] img{top:-10%}
 #game-grid .game-shade{background:linear-gradient(transparent 58%,#100e1c 82%);pointer-events:none}
 #game-grid .game-card{height:auto;aspect-ratio:4/5.5}
+
+/* ---- Catalog card polish (v7) ---- */
+#game-grid .game-card{ transition:transform .28s ease, border-color .28s ease, box-shadow .28s ease; }
+#game-grid .game-card::after{ content:""; position:absolute; top:0; left:0; right:0; height:3px; z-index:4; background:var(--accent,#ac8bff); opacity:.5; transition:opacity .28s ease; }
+#game-grid .game-card:hover{ transform:translateY(-6px); border-color:var(--accent,#ac8bff); box-shadow:0 16px 36px -6px var(--accent-glow,rgba(172,139,255,.3)); }
+#game-grid .game-card:hover::after{ opacity:1; }
+
+/* subtle art zoom on hover */
+#game-grid .game-card .cover-art,#game-grid .game-card>img{ transition:transform .5s ease; }
+#game-grid .game-card:hover .cover-art,#game-grid .game-card:hover>img{ transform:scale(1.05); }
+
+/* product-count becomes a pill */
+#game-grid .game-label{ gap:9px; }
+#game-grid .game-label small{ display:inline-flex; align-items:center; gap:6px; width:fit-content; padding:4px 11px; border-radius:999px; font-size:11.5px; font-weight:700; letter-spacing:.01em; background:var(--accent-soft,rgba(172,139,255,.15)); color:var(--accent-text,#c9bbff); }
+#game-grid .game-label small::before{ content:""; width:6px; height:6px; border-radius:50%; background:currentColor; flex:0 0 auto; }
+#game-grid .game-arrow{ color:var(--accent-text,#c2aeff); transition:transform .28s ease; }
+#game-grid .game-card:hover .game-arrow{ transform:translate(2px,-2px); }
+
+/* per-game accent colours */
+#game-grid .game-card[data-game="rust"]{ --accent:#e8923f; --accent-glow:rgba(232,146,63,.32); --accent-soft:rgba(232,146,63,.16); --accent-text:#f0b67e; }
+#game-grid .game-card[data-game="rob run"]{ --accent:#22c3a6; --accent-glow:rgba(34,195,166,.32); --accent-soft:rgba(34,195,166,.16); --accent-text:#7ee6d2; }
+#game-grid .game-card[data-game="wardogs"]{ --accent:#ff5a4d; --accent-glow:rgba(255,90,77,.32); --accent-soft:rgba(255,90,77,.16); --accent-text:#ff9d95; }
+#game-grid .game-card[data-game="fortnite"]{ --accent:#4d9bff; --accent-glow:rgba(77,155,255,.32); --accent-soft:rgba(77,155,255,.16); --accent-text:#9cc5ff; }
+#game-grid .game-card[data-game="6m"]{ --accent:#d63384; --accent-glow:rgba(214,51,132,.34); --accent-soft:rgba(214,51,132,.18); --accent-text:#f19bc4; }
+
+@media(prefers-reduced-motion:reduce){
+  #game-grid .game-card:hover .cover-art,#game-grid .game-card:hover>img,#game-grid .game-card:hover .game-arrow{ transform:none; }
+}
