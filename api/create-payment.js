@@ -152,7 +152,7 @@ module.exports = async function handler(req, res) {
       ? Object.assign({}, product, { price: discountedPrice, name: `${product.name} (${discountPct}% off)` })
       : product;
 
-    if (!autoKeysEnabled() && (payment_method === 'crypto' || payment_method === 'card' || payment_method === 'paypal')) {
+    if (!autoKeysEnabled(product_id) && (payment_method === 'crypto' || payment_method === 'card' || payment_method === 'paypal')) {
       let inStock;
       try {
         inStock = await stockCount(product_id);

@@ -14,6 +14,7 @@ Storefront for pulsesolutions.fyi. Static front-end + serverless payment/fulfill
 - `api/_lib.js` — the product `CATALOG` (ids, prices, KeyAuth levels, key prefixes). Edit prices/products here.
 - `api/create-payment.js` — `POST /api/create-payment {product_id, email, payment_method}` → returns `{url}` (NOWPayments invoice for crypto, Stripe Checkout for card/paypal).
 - `api/webhook.js` — payment webhooks (NOWPayments IPN + Stripe), verifies signatures, fulfills the order, emails the key.
+- **Leonida Online VI keys do not come from KeyAuth.** `issuer: 'pulse'` in the catalog sends the order to the Pulse key server (`https://dl.pulsesolutions.fyi/issue`, env `PULSE_ISSUE_TOKEN`), which makes the key, ends it after the days bought and locks it to one PC.
 - `checkout.js` — injects the "Buy your key" panel into the product dialog on the store page.
 
 ## Rules — do not break these

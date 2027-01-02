@@ -15,6 +15,7 @@ const DURATIONS = {
 // work on that product). Levels 2-7 already exist in KeyAuth; 8-11 (ARC + the
 // three Rainbow Six products) and 12 (Wardogs) must be created in the KeyAuth
 // dashboard before those products can auto-deliver keys.
+// issuer: 'pulse' = the key comes from the Pulse key server (see issuePulseKey), not KeyAuth.
 const CATALOG = {
   arc:          { level: 8,  title: 'ARC Raiders Serenity Cheat', keyPrefix: 'ARC',    prices: { '1day': 4.00, '7day': 20.00, '30day': 40.00 } },
   serenity:     { level: 10, title: 'Serenity Cheat (R6)',        keyPrefix: 'SER',    prices: { '1day': 3.99, '7day': 19.99, '30day': 39.99 } },
@@ -25,7 +26,7 @@ const CATALOG = {
   disconnect:   { level: 3,  title: 'Rust External',           keyPrefix: 'DISC',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.99 } },
   fortnite:     { level: 6,  title: 'Fortnite External',  keyPrefix: 'FORT',   prices: { '1day': 7.99, '3day': 15.99, '7day': 29.99, '30day': 59.99, 'lifetime': 299.99 } },
   hwid:         { level: 5,  title: 'HWID Spoofer',               keyPrefix: 'HWID',   prices: { '1day': 2.99, '3day': 7.99, '7day': 14.99, '15day': 24.99, '30day': 44.99, '90day': 99.99, '1year': 199.99 } },
-  sixm:         { level: 7,  title: 'Leonida Online VI',          keyPrefix: 'PulsIV', download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '7day': 5.00, '30day': 15.00 } },
+  sixm:         { level: 7,  title: 'Leonida Online VI',          keyPrefix: 'PulsIV', issuer: 'pulse', download: 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe', prices: { '7day': 5.00, '30day': 15.00 } },
   wardogs:      { level: 12, title: 'Wardogs External',          keyPrefix: 'WAR',    prices: { '1day': 4.99, '3day': 9.99, '7day': 17.99, '30day': 34.99, 'lifetime': 129.99 } },
 };
 
@@ -41,6 +42,7 @@ for (const [prefix, item] of Object.entries(CATALOG)) {
       level: item.level,
       licenseDays: durationKey === 'lifetime' ? 3650 : d.days,
       download: item.download || null,
+      issuer: item.issuer || null,
       keyPrefix: item.keyPrefix || 'PULSE',
       mask: `${item.keyPrefix || 'PULSE'}-******-******-******-******`,
       name: `${item.title} - ${d.label}`,
@@ -100,6 +102,7 @@ function keyEmailHtml(productName, key, duration, downloadUrl) {
         <a href="${esc(downloadUrl)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 28px;border-radius:8px">Download Pulse Setup</a>
       </div>
       <p style="color:#807c8e;font-size:11px;margin:0 0 16px;word-break:break-all">Or paste this link into your browser: ${esc(downloadUrl)}</p>
+      <p style="color:#b8b5c5;font-size:13px;margin:0 0 16px;text-align:center">Your time started when you bought this key, and the key works on one PC.</p>
       <p style="color:#b8b5c5;font-size:13px;margin:0 0 16px;text-align:center">New here? <a href="https://www.pulsesolutions.fyi/install.html" style="color:#c3adff">Follow the step-by-step install guide</a>. You need your own copy of the game on the PC.</p>` : '';
   return shell('Your License Key', `
       <p style="color:#b8b5c5;margin:0 0 16px">Thank you for your purchase from Pulse Solutions.</p>
@@ -218,7 +221,7 @@ async function deliver(orderId, productId, email, method, key) {
     await sendEmail(email, `Your Pulse Solutions License Key — ${product.title}`, keyEmailHtml(product.name, key, product.duration, product.download));
     await recordToDashboard(orderId, product, email, key);
   }
-  if (autoKeysEnabled()) return record;
+  if (autoKeysEnabled(productId)) return record;
   const left = await stockCount(productId);
   if (left <= 2) {
     await alertOwner(`Low stock: ${product.name}`, `${product.name} has ${left} key(s) left in stock.`);
@@ -237,14 +240,47 @@ function sellerKey() {
   return key;
 }
 
-function autoKeysEnabled() {
+// Leonida keys are made by the Pulse key server, the same server the launcher asks whether a key is
+// good, so a key it hands out is known to it at once: it ends after the days bought, counted from the
+// purchase, and locks to the first PC that uses it. Needs PULSE_ISSUE_TOKEN (from `pulse-issue-token
+// show` on the server). The same order always gets the same key, so a repeated request is harmless.
+function pulseToken() {
+  const token = (process.env.PULSE_ISSUE_TOKEN || '').trim();
+  return token.length >= 32 ? token : null;
+}
+
+async function issuePulseKey(product, orderId, email) {
+  const token = pulseToken();
+  if (!token || !orderId) return null;
+  try {
+    const resp = await fetch(process.env.PULSE_ISSUE_URL || 'https://dl.pulsesolutions.fyi/issue', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Pulse-Issue-Token': token },
+      body: JSON.stringify({ order: orderId, days: product.licenseDays, who: email || '' }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const data = resp.ok ? await resp.json() : {};
+    const key = typeof data.key === 'string' ? data.key.trim() : '';
+    if (data.ok && key.startsWith(`${product.keyPrefix}-`)) return key;
+    console.error('[Pulse] Key server refused:', resp.status);
+  } catch (err) {
+    console.error('[Pulse] Key server did not answer:', err.message);
+  }
+  return null;
+}
+
+// Whether orders for this product get a freshly made key (no stock needed).
+function autoKeysEnabled(productId) {
+  const product = productId ? PRODUCTS[productId] : null;
+  if (product && product.issuer === 'pulse') return Boolean(pulseToken());
   return Boolean(sellerKey());
 }
 
-async function generateKey(productId) {
+async function generateKey(productId, orderId, email) {
+  const product = PRODUCTS[productId];
+  if (product.issuer === 'pulse') return issuePulseKey(product, orderId, email);
   const seller = sellerKey();
   if (!seller) return null;
-  const product = PRODUCTS[productId];
   const query = new URLSearchParams({
     sellerkey: seller,
     type: 'add',
@@ -276,14 +312,14 @@ async function fulfillOrder(orderId, productId, email, method) {
     return { status: 'duplicate' };
   }
 
-  const key = email ? (await generateKey(productId)) || (await redis('LPOP', stockKey(productId))) : null;
+  const key = email ? (await generateKey(productId, orderId, email)) || (await redis('LPOP', stockKey(productId))) : null;
   if (key) {
     await deliver(orderId, productId, email, method, key);
     console.log(`[Stock] Delivered ${product.name} for order ${orderId}`);
     return { status: 'delivered' };
   }
 
-  const reason = email ? 'out of stock' : 'no customer email';
+  const reason = !email ? 'no customer email' : product.issuer === 'pulse' ? 'the Pulse key server gave no key' : 'out of stock';
   const backorder = { order: orderId, product: productId, email: email || null, method, reason, date: new Date().toISOString() };
   await redis('SET', `order:${orderId}`, JSON.stringify(backorder));
   await redis('HSET', 'backorders', orderId, JSON.stringify(backorder));
