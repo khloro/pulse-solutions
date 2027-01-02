@@ -12,3 +12,6 @@
 .key-countdown.soon{color:#ffd27a;background:#3a2f1a}
 .key-countdown.expired{color:#ff9a9a;background:#3a1d22}
 .key-countdown.none{color:#9a93ad;background:#201d2b}
+.customer-row .key-links{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.86rem}
+.customer-row .key-links a{color:#c3adff;text-decoration:underline;text-underline-offset:3px}
+.customer-row .key-links a:hover{color:#fff}

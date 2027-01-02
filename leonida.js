@@ -11,7 +11,8 @@
       <label class="duration-option"><input type="radio" name="leonida-duration" value="15.00"><span>30 days</span><b>$15.00</b></label>
       <div class="duration-selection" aria-live="polite">7 days selected &middot; $5.00</div>
     </fieldset>
-    <h3>Requirements</h3><p>Windows 10 or 11 &middot; Intel or AMD &middot; Download and run Pulse Setup after purchase</p>
+    <h3>Requirements</h3><p>Windows 10 or 11 &middot; Intel or AMD &middot; Your own copy of Grand Theft Auto VI on the PC (not included) &middot; Download and run Pulse Setup after purchase</p>
+    <p><a href="install.html" target="_blank" rel="noopener" style="color:#c3adff">Read the install guide &#8599;</a></p>
     <h3>Features</h3>
     <details><summary>In-game overlay</summary><p>Player and world overlays with configurable options.</p></details>
     <details><summary>Configuration</summary><p>Adjustable settings and saved profiles.</p></details>

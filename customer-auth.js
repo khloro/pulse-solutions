@@ -104,7 +104,16 @@
       const r = timeLeft(row.expires_at || null); count.textContent = r.text; count.classList.add(r.cls);
       head.append(title, count);
       const code = document.createElement('span'); code.className = 'key-code'; code.textContent = row.license_key;
-      item.append(head, code); list.append(item);
+      item.append(head, code);
+      // Leonida Online VI comes with an installer: say where it and its guide are.
+      if (/leonida/i.test(row.product_name || '')) {
+        const links = document.createElement('div'); links.className = 'key-links';
+        for (const [text, href] of [['Download Pulse Setup', 'https://dl.pulsesolutions.fyi/Pulse-Setup.exe'], ['Install guide', 'install.html']]) {
+          const a = document.createElement('a'); a.textContent = text; a.href = href; if (href === 'install.html') { a.target = '_blank'; a.rel = 'noopener'; } links.append(a);
+        }
+        item.append(links);
+      }
+      list.append(item);
     });
     empty.replaceChildren(list);
     keyTimer = setInterval(tickKeys, 30000);

@@ -99,7 +99,8 @@ function keyEmailHtml(productName, key, duration, downloadUrl) {
       <div style="text-align:center;margin:0 0 8px">
         <a href="${esc(downloadUrl)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 28px;border-radius:8px">Download Pulse Setup</a>
       </div>
-      <p style="color:#807c8e;font-size:11px;margin:0 0 16px;word-break:break-all">Or paste this link into your browser: ${esc(downloadUrl)}</p>` : '';
+      <p style="color:#807c8e;font-size:11px;margin:0 0 16px;word-break:break-all">Or paste this link into your browser: ${esc(downloadUrl)}</p>
+      <p style="color:#b8b5c5;font-size:13px;margin:0 0 16px;text-align:center">New here? <a href="https://www.pulsesolutions.fyi/install.html" style="color:#c3adff">Follow the step-by-step install guide</a>. You need your own copy of the game on the PC.</p>` : '';
   return shell('Your License Key', `
       <p style="color:#b8b5c5;margin:0 0 16px">Thank you for your purchase from Pulse Solutions.</p>
       <div style="background:#1c1b27;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:16px;margin:0 0 16px">
