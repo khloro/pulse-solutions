@@ -10,6 +10,9 @@ const EMAIL_PATTERN = /^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/;
 // Add a code by adding a line here, e.g.  'SAVE20': { discount: 20 }
 const COUPONS = {
   'PULSE100': { discount: 100 },
+  // The owner's own test purchase: the Leonida 7-day key at $0.50, the least Stripe will charge.
+  // `only` limits a code to the listed products. Remove this code once the test is done.
+  'LEOTEST-U4C3EB': { discount: 90, only: ['sixm-7day'] },
 };
 
 function nowPaymentsInvoice(apiKey, product, productId, customerEmail) {
@@ -118,7 +121,7 @@ module.exports = async function handler(req, res) {
     let discountPct = 0;
     if (coupon) {
       const couponData = COUPONS[String(coupon).toUpperCase().trim()];
-      if (!couponData) {
+      if (!couponData || (couponData.only && !couponData.only.includes(product_id))) {
         return res.status(400).json({ error: 'Invalid or expired coupon code' });
       }
       discountPct = Math.max(0, Math.min(100, Number(couponData.discount) || 0));
